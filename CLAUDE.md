@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 16, desde el 07/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 17, desde el 07/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -107,4 +107,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   en todo el Personal (casilla «Agregar a la planilla»); si no existen, botón «Registrar trabajador» (formulario prellenado).
 - Sin botón «Ordenar»: en Planilla del mes y Personal se ordena y filtra desde los títulos (`menuColumna` en `vistas.js`, filtro al instante con pestañas Grupo/Persona/Cargo y montos «Mayor a 0 / Igual a 0 / Entre»,
   estilo Excel). Ordenar la planilla cambia `p.filas` (orden de banco/boletas); filtrar solo oculta filas en pantalla.
+- Antes de **Generar archivos** (botón de la planilla) y de **Cerrar planilla** se muestra `htmlRevision(p)`: totales, quién paga
+  RC-IVA (con sus facturas F-110) y el recordatorio de crédito fiscal / saldo a favor. Se pidió porque en noviembre 2026 se retuvo
+  RC-IVA a quien tenía saldo a favor. Botones «Volver a revisar» / «Sí, …».
 - Se descartó leer capturas con OCR para horas extra (los números salían mal): usar pegar filas o subir Excel.

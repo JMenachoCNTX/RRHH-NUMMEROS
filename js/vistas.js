@@ -697,7 +697,7 @@
       (cerrada ? '<button class="btn" id="reabrir">' + ic('editar') + 'Reabrir</button>' :
         '<button class="btn" id="limpiarPl" title="Borra lo escrito en la planilla">' + ic('borrar') + 'Limpiar</button><button class="btn" id="datosCliente">' + ic('subir') + 'Datos del cliente</button><button class="btn" id="agregar">' + ic('mas') + 'Agregar / quitar personal</button><button class="btn btn-primario" id="cerrar">' + ic('candado') + 'Cerrar planilla</button>') +
       '<button class="btn" id="btnGrupos" title="Separar al personal por grupo (ej. Yango y Junkers) para ver subtotales">' + ic('personal') + 'Grupos</button>' +
-      '<a class="btn" href="#/generar/' + p.id + '">' + ic('generar') + 'Generar archivos</a></div></div>' +
+      '<button class="btn" id="irGenerar">' + ic('generar') + 'Generar archivos</button></div></div>' +
       (cerrada ? '<p class="suave peq" style="margin-top:8px">La planilla está cerrada: los montos quedan fijos aunque luego cambien los datos del personal o la configuración. Reábrela si necesitas corregir algo.</p>' :
         '<p class="suave peq" style="margin-top:8px">Escribe en las casillas verdes; todo se calcula y se guarda solo. Haz clic en un nombre para ver el detalle del cálculo. Deja "Días" vacío para que el sistema los calcule por fecha de ingreso/retiro. Horas con minutos: escribe <b>15:20</b> (15 horas y 20 minutos). Las horas extra hechas entre las 20:00 y las 06:00 van en <b>Horas extra nocturnas</b> (no en Horas extra).</p>') + '</div>';
 
@@ -758,6 +758,14 @@
       };
     });
     U.$('#btnGrupos', cont).onclick = function () { gruposPlanilla(p); };
+    /* Generar archivos: primero se pregunta si todo está bien (RC-IVA, facturas, saldos a favor…) */
+    U.$('#irGenerar', cont).onclick = function () {
+      var ir = function () { location.hash = '#/generar/' + p.id; };
+      U.modal('¿Está todo bien en la planilla de ' + nombrePeriodo(p) + '?',
+        (cerrada ? '<p>La planilla está <b>cerrada</b>. Si algo está mal, elige «Volver a revisar» y usa «Reabrir» para corregirlo antes de generar los archivos.</p>'
+          : '<p>La planilla está en <b>borrador</b>. Revisa los datos antes de generar los archivos para el banco, el Ministerio y las boletas.</p>') + htmlRevision(p),
+        [{ texto: 'Volver a revisar', clase: 'btn btn-fantasma' }, { texto: 'Sí, generar archivos', clase: 'btn btn-primario', accion: ir }], { ancho: true });
+    };
     if (!cerrada) {
       U.$$('#tPl input', cont).forEach(function (inp) {
         inp.addEventListener('input', function () {
@@ -798,12 +806,8 @@
           } }]);
       };
       U.$('#cerrar', cont).onclick = function () {
-        var c = D.calcularPlanilla(p);
-        var faltan = c.filas.filter(function (x) { return !x.emp.cuenta || !x.emp.cua; }).map(function (x) { return U.nombreCompleto(x.emp); });
-        U.modal('Cerrar planilla de ' + nombrePeriodo(p), '<p>Al cerrar, los montos de esta planilla quedan guardados tal como están (aunque después cambie el sueldo de alguien o la configuración).</p>' +
-          '<div class="detalle-calc"><span>Total ganado</span><b class="num">' + bs(c.totales.totalGanado) + '</b><span>Total descuentos</span><b class="num">' + bs(c.totales.totalDescuentos) + '</b><span class="tot">Líquido pagable</span><span class="tot num">Bs ' + bs(c.totales.liquido) + '</span></div>' +
-          (faltan.length ? '<div class="alerta aviso"><span><b>Ojo:</b> a ' + faltan.length + ' persona(s) les falta la cuenta bancaria o el CUA: ' + e(faltan.join(', ')) + '.</span></div>' : ''),
-          [{ texto: 'Cancelar', clase: 'btn btn-fantasma' }, { texto: 'Cerrar planilla', clase: 'btn btn-primario', accion: function () {
+        U.modal('Cerrar planilla de ' + nombrePeriodo(p), '<p>Al cerrar, los montos de esta planilla quedan guardados tal como están (aunque después cambie el sueldo de alguien o la configuración).</p>' + htmlRevision(p),
+          [{ texto: 'Volver a revisar', clase: 'btn btn-fantasma' }, { texto: 'Sí, está todo bien: cerrar', clase: 'btn btn-primario', accion: function () {
             p.filas.forEach(function (f) { var em = D.empleado(f.empleadoId); if (em) { f.empleado = JSON.parse(JSON.stringify(em)); f.grupo = String(em.grupo || '').trim(); } });
             p.configUsada = JSON.parse(JSON.stringify(D.config()));
             p.estado = 'cerrada'; p.cerrada = new Date().toISOString();
@@ -818,6 +822,23 @@
       };
     }
   };
+
+  /* Resumen para revisar antes de cerrar o generar archivos: totales, quién paga RC-IVA y recordatorios
+     (facturas F-110 y saldos a favor se olvidan fácil: en noviembre 2026 se retuvo RC-IVA a quien tenía crédito a favor). */
+  function htmlRevision(p) {
+    var c = D.calcularPlanilla(p);
+    var conRc = c.filas.filter(function (x) { return x.r.rcIva > 0; });
+    var faltan = c.filas.filter(function (x) { return !x.emp.cuenta || !x.emp.cua; }).map(function (x) { return U.nombreCompleto(x.emp); });
+    return '<div class="detalle-calc"><span>Personas en la planilla</span><b class="num">' + c.filas.length + '</b><span>Total ganado</span><b class="num">' + bs(c.totales.totalGanado) + '</b>' +
+      '<span>Total descuentos</span><b class="num">' + bs(c.totales.totalDescuentos) + '</b><span class="tot">Líquido pagable</span><span class="tot num">Bs ' + bs(c.totales.liquido) + '</span></div>' +
+      '<h4 style="margin:16px 0 6px">RC-IVA que se va a descontar</h4>' +
+      (conRc.length ? '<table class="tabla"><thead><tr><th>Trabajador</th><th class="num">RC-IVA</th><th class="num">Facturas F-110</th></tr></thead><tbody>' +
+        conRc.map(function (x) { return '<tr><td class="nombre">' + e(U.nombreCompleto(x.emp)) + '</td><td class="num">' + bs(x.r.rcIva) + '</td><td class="num">' + (Calc.num(x.fila.facturasF110) ? bs(x.fila.facturasF110) : '<span class="suave">—</span>') + '</td></tr>'; }).join('') +
+        '</tbody></table>' : '<p class="suave">A nadie se le descuenta RC-IVA este mes.</p>') +
+      '<div class="alerta aviso" style="margin-top:12px"><span><b>Antes de seguir, revisa:</b><br>• ¿Alguien presentó facturas (Form. 110) o tiene <b>crédito fiscal / saldo a favor</b> de RC-IVA? Si es así, no se le debe descontar.<br>' +
+      '• Horas extra, días trabajados, anticipos y otros descuentos.</span></div>' +
+      (faltan.length ? '<div class="alerta aviso"><span><b>Ojo:</b> a ' + faltan.length + ' persona(s) les falta la cuenta bancaria o el CUA: ' + e(faltan.join(', ')) + '.</span></div>' : '');
+  }
 
   function ligarPeriodo(cont) {
     var cambiar = function () {

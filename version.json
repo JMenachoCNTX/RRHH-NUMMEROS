@@ -1,9 +1,8 @@
 {
-  "version": "16",
+  "version": "17",
   "fecha": "07/12/2026",
   "novedades": [
-    "Ministerio de Trabajo: ahora se descarga en CSV, el formato que pide la OVT (también sigue el Excel).",
-    "El CSV va separado por comas, con fechas dd/mm/aaaa y decimales con punto, como dice el instructivo del Ministerio.",
-    "Súbelo tal cual a la OVT, sin abrirlo ni guardarlo antes en Excel."
+    "Antes de generar los archivos o cerrar la planilla, el sistema pregunta si está todo bien.",
+    "Muestra los totales y a quién se le descuenta RC-IVA, y recuerda revisar facturas y saldos a favor."
   ]
 }
