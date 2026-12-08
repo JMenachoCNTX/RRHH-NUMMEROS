@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 15, desde el 26/11/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 16, desde el 07/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -72,6 +72,12 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Planillas importadas de Google Sheets (hojas BDSueldos / BDSueldos2025): cerradas, con `importadaDe` y en cada fila
   `montosFijos` (ganado, AFP, ANS, RC-IVA, descuentos, líquido, Caja, Gestora…) que `calcularFila` respeta al centavo,
   para que las boletas antiguas muestren exactamente lo pagado. Ids `bdsAAAAMM`.
+
+## Ministerio de Trabajo (OVT)
+- «Generar archivos → Ministerio de Trabajo»: botón principal **Descargar CSV (OVT)** (`X.ministerioCsv`) y Excel aparte.
+  El CSV sigue el instructivo de la OVT: separado por comas, UTF-8, encabezados en la fila 1, fechas dd/mm/aaaa,
+  decimales con punto y sin miles, sin totales. Las comas, comillas y saltos dentro de un dato se cambian por espacio.
+  Las mismas 46 columnas salen de `filasMinisterio` para el Excel y el CSV. Subir el CSV tal cual (abrirlo y guardarlo en Excel lo puede dañar).
 
 ## Bancos
 - Sueldos solo por **Banco Ganadero** (Excel; cuenta y C.I. sin guiones, espacios ni puntos).

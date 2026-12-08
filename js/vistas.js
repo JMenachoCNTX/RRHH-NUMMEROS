@@ -1170,7 +1170,7 @@
       tarjeta('banco', 'Banco Ganadero', 'El mismo Excel que se carga al banco para el pago masivo (cuentas Ganadero y ACH a otros bancos).', ver('ganadero') + b('ganadero', 'Descargar Excel', 'excel', true)) +
       '</div></div>';
     h += '<div class="seccion"><h2>Para las entidades</h2><div class="rejilla r2">' +
-      tarjeta('gobierno', 'Ministerio de Trabajo', 'Planilla con las 46 columnas del formato del Ministerio.', ver('min') + b('min', 'Descargar Excel', 'excel', true)) +
+      tarjeta('gobierno', 'Ministerio de Trabajo', 'Planilla con las 46 columnas del formato del Ministerio. Para subirla a la OVT usa el CSV.', ver('min') + b('minCsv', 'Descargar CSV (OVT)', 'generar', true) + b('min', 'Excel', 'excel')) +
       tarjeta('empresa', 'Gestora Pública', 'Planilla de aportes con novedades de ingreso y retiro.', ver('gestora') + b('gestora', 'Descargar Excel', 'excel', true)) +
       tarjeta('salud', 'Caja de Salud', 'Planilla de aportes del ' + calc.cfg.cajaSalud + '% patronal.', ver('caja') + b('caja', 'Descargar Excel', 'excel', true)) +
       tarjeta('impuesto', 'Impuestos Nacionales · RC-IVA', 'Planilla de dependientes (F-608) y detalle del cálculo de cada persona.', ver('imp') + b('imp', 'Descargar Excel', 'excel', true)) +
@@ -1213,6 +1213,7 @@
       asXls: function () { X.asiento(emp, p, calc); U.aviso('Archivo descargado'); },
       ganadero: function () { avisoFaltan(X.bancoGanadero(emp, p, calc, fecha, glosa), 'el banco o la cuenta'); },
       min: function () { X.ministerio(emp, p, calc); U.aviso('Archivo descargado'); },
+      minCsv: function () { X.ministerioCsv(emp, p, calc); U.aviso('CSV descargado: súbelo tal cual a la OVT, sin abrirlo ni guardarlo en Excel'); },
       gestora: function () { avisoFaltan(X.gestora(emp, p, calc), 'el CUA'); },
       caja: function () { X.cajaSalud(emp, p, calc); U.aviso('Archivo descargado'); },
       imp: function () { avisoFaltan(X.impuestos(emp, p, calc), 'el código de dependiente (CUR)'); }
@@ -1250,7 +1251,7 @@
         var avisoT = ter.length ? 'Pago a tercero autorizado (con carta de respaldo): <b>' + e(ter.join(' · ')) + '</b>. Solo este archivo del banco lleva los datos del tercero.' : '';
         return { titulo: c.nombre.replace(/\.xlsx$/, ''), vistas: [{ libro: c.wb, aviso: [faltanTxt(c.resultado, 'el banco o la cuenta'), avisoT].filter(Boolean).join('<br>') }], acciones: [accExcel('ganadero')] };
       },
-      min: function () { var c = xl(function () { X.ministerio(emp, p, calc); }); return { titulo: 'Ministerio de Trabajo' + per, vistas: [{ libro: c.wb }], acciones: [accExcel('min')] }; },
+      min: function () { var c = xl(function () { X.ministerio(emp, p, calc); }); return { titulo: 'Ministerio de Trabajo' + per, vistas: [{ libro: c.wb }], acciones: [{ texto: 'Descargar CSV (OVT)', icono: 'generar', primario: true, fn: acciones.minCsv }, accExcel('min', 'Excel')] }; },
       gestora: function () {
         var c = xl(function () { return X.gestora(emp, p, calc); });
         return { titulo: 'Gestora Pública' + per, vistas: [{ libro: c.wb, aviso: faltanTxt(c.resultado, 'el CUA') }], acciones: [accExcel('gestora')] };

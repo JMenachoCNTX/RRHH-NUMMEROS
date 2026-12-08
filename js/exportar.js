@@ -246,7 +246,7 @@
   };
 
   /* ---------- Ministerio de Trabajo (planilla trimestral / mensual OVT) ---------- */
-  X.ministerio = function (empresa, p, calc) {
+  function filasMinisterio(empresa, p, calc) {
     var cab = ['Nro', 'Tipo de documento de identidad', 'Número de documento de identidad', 'Lugar de expedición', 'Fecha de nacimiento', 'Apellido Paterno',
       'Apellido Materno', 'Nombres', 'País de nacionalidad', 'Sexo', 'Jubilado', '¿Aporta a la AFP?', '¿Persona con discapacidad?', 'Tutor de persona con discapacidad',
       'Fecha de ingreso', 'Fecha de retiro', 'Motivo retiro', 'Caja de salud', 'AFP a la que aporta', 'NUA/CUA', 'Sucursal o ubicación adicional', 'Clasificación laboral',
@@ -264,7 +264,23 @@
         U.punto(r.salarioGanado), U.punto(r.bonoAntiguedad), r.horasExtra || 0, U.punto(r.montoHorasExtra), r.horasNocturnas || 0, U.punto(r.montoNocturno || 0), 0, 0, '', '', '', r.dominicales ? U.punto(r.dominicales) : '',
         r.bonoProduccion ? U.punto(r.bonoProduccion) : '', '', U.punto(r.otrosBonos), U.punto(r.rcIva), U.punto(r.cajaSalud), U.punto(r.afp + r.ans), U.punto(r.anticipos + r.otrosDescuentos)]);
     });
-    X.excel(nombreArchivo(empresa, p, 'Ministerio_Trabajo', 'xlsx'), [{ nombre: 'Planilla', filas: filas, anchos: Array(46).fill(14) }]);
+    return filas;
+  }
+  X.ministerio = function (empresa, p, calc) {
+    X.excel(nombreArchivo(empresa, p, 'Ministerio_Trabajo', 'xlsx'), [{ nombre: 'Planilla', filas: filasMinisterio(empresa, p, calc), anchos: Array(46).fill(14) }]);
+  };
+  /* CSV para importar en la OVT (instructivo del Ministerio): separado por comas, UTF-8, encabezados en la
+     primera fila, fechas dd/mm/aaaa, decimales con punto y sin separador de miles, sin fila de totales. */
+  X.csv = function (filas) {
+    return filas.map(function (f) {
+      return f.map(function (v) {
+        /* Sin comas ni comillas dentro de un dato (ej. un cargo «Soporte, turno día»): la OVT separa solo por comas */
+        return v === null || v === undefined ? '' : String(v).replace(/[\r\n,;"]+/g, ' ').replace(/\s+/g, ' ').trim();
+      }).join(',');
+    }).join('\r\n') + '\r\n';
+  };
+  X.ministerioCsv = function (empresa, p, calc) {
+    U.descargar(nombreArchivo(empresa, p, 'Ministerio_Trabajo', 'csv'), X.csv(filasMinisterio(empresa, p, calc)), 'text/csv;charset=utf-8');
   };
 
   /* ---------- Gestora Pública ---------- */

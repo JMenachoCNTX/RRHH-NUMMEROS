@@ -1,9 +1,9 @@
 {
-  "version": "15",
-  "fecha": "26/11/2026",
+  "version": "16",
+  "fecha": "07/12/2026",
   "novedades": [
-    "Hora extra por grupo: Junkers se paga al 100 % (×2, como la ley) y Yango sigue al 50 % (×1,5).",
-    "La hora extra nocturna suma además el 25 %: Junkers ×2,25 y Yango ×1,75 de la hora normal.",
-    "Los porcentajes de cada grupo se cambian en Configuración → Ingresos. Las planillas cerradas no cambian."
+    "Ministerio de Trabajo: ahora se descarga en CSV, el formato que pide la OVT (también sigue el Excel).",
+    "El CSV va separado por comas, con fechas dd/mm/aaaa y decimales con punto, como dice el instructivo del Ministerio.",
+    "Súbelo tal cual a la OVT, sin abrirlo ni guardarlo antes en Excel."
   ]
 }
