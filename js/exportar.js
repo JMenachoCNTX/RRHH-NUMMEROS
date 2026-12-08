@@ -323,14 +323,14 @@
       if (!e.codDependiente) sinCod.push(U.nombreCompleto(e));
       filas.push([i + 1, String(e.codDependiente || ''), r2(x.r.totalGanado), 0, 0, 0]);
     });
-    var det = [['CI', 'Nombre', 'Total ganado', 'AFP + ANS', 'Neto', 'Mínimo no imponible', 'Sujeto a impuesto', 'Impuesto 13%', 'Crédito 13% SMN', 'Crédito facturas F-110', 'RC-IVA a retener', 'Saldo a favor']];
+    var det = [['CI', 'Nombre', 'Total ganado', 'AFP + ANS', 'Neto', 'Mínimo no imponible', 'Sujeto a impuesto', 'Impuesto 13%', 'Crédito 13% SMN', 'Crédito facturas F-110', 'Saldo a favor mes anterior', 'RC-IVA a retener', 'Saldo a favor para el mes siguiente']];
     calc.filas.forEach(function (x) {
       var d = x.r.rcIvaDetalle;
-      det.push([String(x.emp.ci), U.nombreCompleto(x.emp), x.r.totalGanado, r2(x.r.afp + x.r.ans), d.neto, d.minimo, d.sujeto, d.impuesto, d.creditoSMN, d.creditoFacturas, d.aPagar, d.saldoFavor]);
+      det.push([String(x.emp.ci), U.nombreCompleto(x.emp), x.r.totalGanado, r2(x.r.afp + x.r.ans), d.neto, d.minimo, d.sujeto, d.impuesto, d.creditoSMN, d.creditoFacturas, d.saldoAnterior || 0, d.aPagar, d.saldoFavor]);
     });
     X.excel(nombreArchivo(empresa, p, 'RC-IVA_Dependientes', 'xlsx'), [
       { nombre: 'Planilla Impuestos', filas: filas, anchos: [6, 16, 14, 10, 12, 14] },
-      { nombre: 'Detalle RC-IVA', filas: det, anchos: [12, 30].concat(Array(10).fill(14)) }]);
+      { nombre: 'Detalle RC-IVA', filas: det, anchos: [12, 30].concat(Array(11).fill(14)) }]);
     return sinCod;
   };
 

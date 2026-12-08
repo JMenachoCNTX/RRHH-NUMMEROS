@@ -1,8 +1,9 @@
 {
-  "version": "17",
-  "fecha": "07/12/2026",
+  "version": "18",
+  "fecha": "08/12/2026",
   "novedades": [
-    "Antes de generar los archivos o cerrar la planilla, el sistema pregunta si está todo bien.",
-    "Muestra los totales y a quién se le descuenta RC-IVA, y recuerda revisar facturas y saldos a favor."
+    "RC-IVA: el saldo a favor de cada trabajador pasa solo al mes siguiente y ya no se le descuenta por error.",
+    "Haz clic en el nombre para ver el saldo anterior y el que queda; ahí también lo puedes escribir a mano.",
+    "La revisión antes de cerrar o generar archivos muestra quién tiene saldo a favor."
   ]
 }

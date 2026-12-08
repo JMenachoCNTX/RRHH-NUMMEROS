@@ -118,11 +118,16 @@
     var creditoFacturas = num(facturas) * tasa;
     var saldo = impuesto - creditoSMN - creditoFacturas - num(saldoAnterior);
     var aPagar = saldo > 0 ? saldo : 0;
+    var saldoFavor = sujeto > 0 && saldo < 0 ? -saldo : 0;
+    /* Sin impuesto (no pasa el mínimo no imponible): el saldo a favor anterior y las facturas no se pierden,
+       pasan al mes siguiente (el 13% de los SMN no se arrastra) */
+    if (sujeto <= 0) saldoFavor = creditoFacturas + num(saldoAnterior);
     return {
       neto: r2(neto), minimo: r2(minimo), sujeto: r2(sujeto), impuesto: r2(impuesto),
       creditoSMN: r2(creditoSMN), creditoFacturas: r2(creditoFacturas),
       aPagar: sujeto > 0 ? r2(aPagar) : 0,
-      saldoFavor: sujeto > 0 && saldo < 0 ? r2(-saldo) : 0
+      saldoAnterior: r2(num(saldoAnterior)),
+      saldoFavor: r2(saldoFavor)
     };
   }
 

@@ -245,16 +245,33 @@
     },
 
     /* Calcula todas las filas de una planilla (con la configuración guardada en la planilla si está cerrada) */
-    calcularPlanilla: function (p) {
+    calcularPlanilla: function (p, profundidad) {
       var cfg = p.estado === 'cerrada' && p.configUsada ? p.configUsada : estado.config;
+      /* Saldo a favor de RC-IVA del mes anterior: en borrador pasa solo desde la planilla del mes anterior
+         (si no se escribió a mano). Al cerrar se guarda en la fila, así la planilla cerrada ya no cambia. */
+      var saldosPrev = null, borrador = p.estado !== 'cerrada';
+      var saldoPrevDe = function (empleadoId) {
+        if (saldosPrev === null) {
+          saldosPrev = {};
+          var a = p.mes === 1 ? p.anio - 1 : p.anio, m = p.mes === 1 ? 12 : p.mes - 1;
+          var prev = (profundidad || 0) < 24 ? D.planillaDe(p.empresaId, a, m) : null;
+          if (prev) D.calcularPlanilla(prev, (profundidad || 0) + 1).filas.forEach(function (k) { saldosPrev[k.fila.empleadoId] = k.r.rcIvaDetalle.saldoFavor || 0; });
+        }
+        return saldosPrev[empleadoId] || 0;
+      };
       var filas = p.filas.map(function (f, idx) {
         var emp = f.estado === 'cerrada' || p.estado === 'cerrada' ? (f.empleado || D.empleado(f.empleadoId)) : (D.empleado(f.empleadoId) || f.empleado);
         if (!emp) return null;
         /* Grupo (ej. Yango, Junkers): separa subtotales en reportes y define el % de hora extra si el grupo tiene uno propio
            (Configuración). Planilla cerrada: el grupo que tenía al cerrar; si no lo guardó (las antiguas), el grupo actual. */
         var grupo = p.estado === 'cerrada' && f.grupo !== undefined ? f.grupo : ((D.empleado(f.empleadoId) || emp).grupo || '');
-        var r = Calc.calcularFila(emp, f, { anio: p.anio, mes: p.mes }, cfg, grupo);
-        return { fila: f, emp: emp, r: r, idx: idx, grupo: String(grupo || '').trim() };
+        var mov = f, saldoAuto = false;
+        if (borrador && (f.saldoRcIvaAnterior === undefined || f.saldoRcIvaAnterior === null || f.saldoRcIvaAnterior === '')) {
+          var sp = saldoPrevDe(f.empleadoId);
+          if (sp) { mov = Object.assign({}, f, { saldoRcIvaAnterior: sp }); saldoAuto = true; }
+        }
+        var r = Calc.calcularFila(emp, mov, { anio: p.anio, mes: p.mes }, cfg, grupo);
+        return { fila: f, emp: emp, r: r, idx: idx, grupo: String(grupo || '').trim(), saldoAuto: saldoAuto };
       }).filter(Boolean);
       return { filas: filas, totales: Calc.totalizar(filas.map(function (x) { return x.r; })), cfg: cfg };
     },

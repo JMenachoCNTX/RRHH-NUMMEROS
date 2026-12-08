@@ -808,6 +808,7 @@
       U.$('#cerrar', cont).onclick = function () {
         U.modal('Cerrar planilla de ' + nombrePeriodo(p), '<p>Al cerrar, los montos de esta planilla quedan guardados tal como están (aunque después cambie el sueldo de alguien o la configuración).</p>' + htmlRevision(p),
           [{ texto: 'Volver a revisar', clase: 'btn btn-fantasma' }, { texto: 'Sí, está todo bien: cerrar', clase: 'btn btn-primario', accion: function () {
+            D.calcularPlanilla(p).filas.forEach(function (x) { if (x.saldoAuto) { x.fila.saldoRcIvaAnterior = x.r.rcIvaDetalle.saldoAnterior; x.fila.saldoRcIvaAuto = true; } });
             p.filas.forEach(function (f) { var em = D.empleado(f.empleadoId); if (em) { f.empleado = JSON.parse(JSON.stringify(em)); f.grupo = String(em.grupo || '').trim(); } });
             p.configUsada = JSON.parse(JSON.stringify(D.config()));
             p.estado = 'cerrada'; p.cerrada = new Date().toISOString();
@@ -817,6 +818,7 @@
     } else {
       U.$('#reabrir', cont).onclick = function () {
         U.confirmar('Reabrir planilla', 'La planilla volverá a borrador y se recalculará con los datos y la configuración actuales.', 'Reabrir', function () {
+          p.filas.forEach(function (f) { if (f.saldoRcIvaAuto) { delete f.saldoRcIvaAnterior; delete f.saldoRcIvaAuto; } });
           p.estado = 'borrador'; delete p.configUsada; D.guardarPlanilla(p); App.refrescar();
         });
       };
@@ -828,6 +830,7 @@
   function htmlRevision(p) {
     var c = D.calcularPlanilla(p);
     var conRc = c.filas.filter(function (x) { return x.r.rcIva > 0; });
+    var conSaldo = c.filas.filter(function (x) { return x.r.rcIvaDetalle.saldoAnterior > 0 || x.r.rcIvaDetalle.saldoFavor > 0; });
     var faltan = c.filas.filter(function (x) { return !x.emp.cuenta || !x.emp.cua; }).map(function (x) { return U.nombreCompleto(x.emp); });
     return '<div class="detalle-calc"><span>Personas en la planilla</span><b class="num">' + c.filas.length + '</b><span>Total ganado</span><b class="num">' + bs(c.totales.totalGanado) + '</b>' +
       '<span>Total descuentos</span><b class="num">' + bs(c.totales.totalDescuentos) + '</b><span class="tot">Líquido pagable</span><span class="tot num">Bs ' + bs(c.totales.liquido) + '</span></div>' +
@@ -835,6 +838,9 @@
       (conRc.length ? '<table class="tabla"><thead><tr><th>Trabajador</th><th class="num">RC-IVA</th><th class="num">Facturas F-110</th></tr></thead><tbody>' +
         conRc.map(function (x) { return '<tr><td class="nombre">' + e(U.nombreCompleto(x.emp)) + '</td><td class="num">' + bs(x.r.rcIva) + '</td><td class="num">' + (Calc.num(x.fila.facturasF110) ? bs(x.fila.facturasF110) : '<span class="suave">—</span>') + '</td></tr>'; }).join('') +
         '</tbody></table>' : '<p class="suave">A nadie se le descuenta RC-IVA este mes.</p>') +
+      (conSaldo.length ? '<h4 style="margin:16px 0 6px">Con saldo a favor de RC-IVA</h4><table class="tabla"><thead><tr><th>Trabajador</th><th class="num">Saldo del mes anterior</th><th class="num">RC-IVA</th><th class="num">Saldo para el mes siguiente</th></tr></thead><tbody>' +
+        conSaldo.map(function (x) { var d = x.r.rcIvaDetalle; return '<tr><td class="nombre">' + e(U.nombreCompleto(x.emp)) + '</td><td class="num">' + bs(d.saldoAnterior) + '</td><td class="num">' + bs(x.r.rcIva) + '</td><td class="num">' + bs(d.saldoFavor) + '</td></tr>'; }).join('') +
+        '</tbody></table>' : '') +
       '<div class="alerta aviso" style="margin-top:12px"><span><b>Antes de seguir, revisa:</b><br>• ¿Alguien presentó facturas (Form. 110) o tiene <b>crédito fiscal / saldo a favor</b> de RC-IVA? Si es así, no se le debe descontar.<br>' +
       '• Horas extra, días trabajados, anticipos y otros descuentos.</span></div>' +
       (faltan.length ? '<div class="alerta aviso"><span><b>Ojo:</b> a ' + faltan.length + ' persona(s) les falta la cuenta bancaria o el CUA: ' + e(faltan.join(', ')) + '.</span></div>' : '');
@@ -925,14 +931,24 @@
       '<div class="tarjeta" style="padding:14px"><h4 class="kicker" style="margin-bottom:8px">Cálculo del RC-IVA</h4><div class="detalle-calc">' +
       l('Total ganado − AFP − ANS', bs(d.neto)) + l('(−) Mínimo no imponible (' + cfg.rcIvaMinNoImponibleSMN + ' SMN)', bs(d.minimo)) + l('Sujeto a impuesto', bs(d.sujeto)) +
       l('Impuesto 13%', bs(d.impuesto)) + l('(−) 13% de ' + cfg.rcIvaCreditoSMN + ' SMN', bs(d.creditoSMN)) + l('(−) 13% de facturas F-110', bs(d.creditoFacturas)) +
-      l('RC-IVA a retener', bs(d.aPagar), true) + (d.saldoFavor ? l('Saldo a favor del trabajador', bs(d.saldoFavor)) : '') + '</div></div>' +
+      l('(−) Saldo a favor del mes anterior' + (d.saldoAnterior ? (x.saldoAuto || x.fila.saldoRcIvaAuto ? ' (pasó solo del mes anterior)' : ' (escrito a mano)') : ''), bs(d.saldoAnterior)) +
+      l('RC-IVA a retener', bs(d.aPagar), true) + l('Saldo a favor para el mes siguiente', bs(d.saldoFavor)) + '</div>' +
+      (p.estado !== 'cerrada' ? '<label class="campo" style="margin-top:10px">Saldo a favor del mes anterior (Bs)<input type="number" step="0.01" inputmode="decimal" id="saldoRcMan" value="' + (x.saldoAuto ? '' : e(x.fila.saldoRcIvaAnterior === undefined || x.fila.saldoRcIvaAnterior === null ? '' : x.fila.saldoRcIvaAnterior)) + '" placeholder="Automático: ' + bs(x.saldoAuto ? d.saldoAnterior : 0) + '">' +
+        '<span class="ayuda">Vacío = pasa solo de la planilla del mes anterior. Escríbelo a mano si el saldo no está en el sistema o cambió (ej. actualizado con UFV).</span></label>' : '') + '</div>' +
       '<div class="tarjeta" style="padding:14px"><h4 class="kicker" style="margin-bottom:8px">Costo para la empresa</h4><div class="detalle-calc">' +
       l('Caja de salud ' + cfg.cajaSalud + '%', bs(r.cajaSalud)) + l('Gestora patronal ' + cfg.gestoraPatronal + '%', bs(r.gestoraPatronal)) +
       l('Previsión indemnización ' + cfg.provIndemnizacion + '%', bs(r.provIndemnizacion)) + l('Previsión aguinaldo ' + cfg.provAguinaldo + '%', bs(r.provAguinaldo)) +
       l('COSTO TOTAL', bs(r.totalGanado + r.cajaSalud + r.gestoraPatronal + r.provIndemnizacion + r.provAguinaldo), true) + '</div></div>';
-    U.modal(U.nombreCompleto(x.emp) + ' · ' + nombrePeriodo(p), html, [
+    var md = U.modal(U.nombreCompleto(x.emp) + ' · ' + nombrePeriodo(p), html, [
       { texto: 'Boleta de pago', clase: 'btn', accion: function () { Doc.imprimir(Doc.boletas(D.empresa(p.empresaId), p, c, [x.fila.empleadoId]), false, 'Boleta de Pago - ' + Calc.MESES[p.mes - 1] + ' ' + p.anio + ' - ' + U.nombreCompleto(x.emp)); } },
       { texto: 'Cerrar', clase: 'btn btn-primario' }], { ancho: true });
+    var campoSaldo = U.$('#saldoRcMan', md.el);
+    if (campoSaldo) campoSaldo.onchange = function () {
+      var v = campoSaldo.value.trim();
+      if (v === '') delete x.fila.saldoRcIvaAnterior; else x.fila.saldoRcIvaAnterior = Calc.num(v);
+      delete x.fila.saldoRcIvaAuto;
+      D.guardarPlanilla(p); md.cerrar(); App.refrescar(); detalleFila(p, i); U.aviso('Saldo a favor guardado');
+    };
   }
 
   /* ---------- Datos del cliente: horas extra (y avisos) desde su hoja de cálculo ---------- */

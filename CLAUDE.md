@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 17, desde el 07/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 18, desde el 08/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -62,6 +62,11 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   toma el grupo de la fila; sin grupo o grupo sin % propio = general. Las planillas cerradas usan su `configUsada` (las anteriores, 50 % para todos).
 - AFP 12,71 %; ANS por tramos sobre el excedente (13.000 → 1,15 %, 25.000 → 5 %, 35.000 → 10 %).
 - RC-IVA: (ganado − AFP − ANS − 2 SMN) × 13 % − 13 % de 2 SMN − 13 % facturas F-110.
+- **Saldo a favor de RC-IVA** (desde la versión 18): en borrador, `D.calcularPlanilla` toma solo el `saldoFavor` de la misma persona
+  en la planilla del mes anterior (`saldoAuto`). Se puede escribir a mano en el detalle (clic en el nombre): `fila.saldoRcIvaAnterior`
+  (vacío = automático). Al cerrar se guarda en la fila (`saldoRcIvaAuto: true`) y al reabrir se borra. Las planillas cerradas
+  antes de la versión 18 no tienen saldo guardado (cuentan 0): el primer mes después hay que escribirlo a mano.
+  Sin impuesto (no pasa el mínimo), el saldo anterior y las facturas pasan al mes siguiente; el 13 % de los SMN no. Sin actualización UFV.
 - Patronal: Caja 10 %, Gestora 7,21 %, previsiones 8,33 % + 8,33 %. Bono de antigüedad sobre 3 SMN (confirmado 24/10/2026).
 - `versionConfig` 3 fuerza horas extra al 50 % sin redondear una vez en cada navegador.
 - **Grupos** (ej. Yango, Junkers): campo `grupo` del trabajador (formulario o botón «Grupos» de la planilla). Solo separa
