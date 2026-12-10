@@ -450,6 +450,52 @@
     return X.bancoGanadero(empresa, { anio: anio, mes: 12 }, calc, fechaPago, glosa, X.nombreDoc(X.NOMBRES.aguinaldosBanco + ' ' + anio, empresa, null) + '.xlsx');
   };
 
+  /* ---------- Provisión de aguinaldo vs. aguinaldo (Excel) ---------- */
+  X.NOMBRES.provision = 'Provision de Aguinaldos';
+  X.provisionAguinaldos = function (empresa, datos, grupo) {
+    var R = Doc.resumenProvision(datos, grupo), anio = datos.anio, MES = Calc.MESES;
+    var cab = ['Nro', 'CI', 'Nombre', 'Grupo', 'Estado', 'Fecha ingreso', 'Fecha retiro'].concat(MES.map(function (m) { return 'Prov. ' + m.slice(0, 3); }),
+      ['Provisión total', 'Meses del promedio', 'Mes 1', 'Mes 2', 'Mes 3', 'Promedio', 'Meses', 'Días', 'Aguinaldo que corresponde', 'Provisión − aguinaldo', 'Observación']);
+    var f = [cab];
+    R.activos.concat(R.retirados).forEach(function (x, i) {
+      var obs = !x.aguinaldo ? 'No corresponde (menos de 3 meses)' : x.retirado ? 'Pagado en finiquito' : 'A pagar en diciembre';
+      if (x.estimado) obs += ' - promedio con sueldo básico';
+      f.push([i + 1, String(x.emp.ci || ''), U.nombreCompleto(x.emp), x.grupo || '', x.retirado ? 'Retirado' : 'Activo', U.fecha(x.emp.fechaIngreso), x.emp.fechaRetiro ? U.fecha(x.emp.fechaRetiro) : '']
+        .concat(MES.map(function (m, j) { return x.prov[j + 1] !== undefined ? x.prov[j + 1] : ''; }),
+          [x.provTotal, x.mesesBase.map(function (q) { return MES[q.mes - 1].slice(0, 3) + ' ' + q.anio; }).join(', ')], x.montosBase.map(r2),
+          [x.a.promedio, x.a.meses, x.a.dias, x.aguinaldo, x.diferencia, obs]));
+    });
+    var n = f.length;
+    f.push(['', '', 'TOTAL', '', '', '', ''].concat(MES.map(function (m, j) { return r2(R.personas.reduce(function (s, x) { return s + (x.prov[j + 1] || 0); }, 0)); }),
+      [R.provTotal, '', '', '', '', '', '', '', r2(R.agAct + R.agRet), r2(R.provTotal - R.agAct - R.agRet), '']));
+    var res = [['PROVISIÓN DE AGUINALDO VS. AGUINALDO QUE CORRESPONDE — GESTIÓN ' + anio + (grupo ? ' — GRUPO ' + grupo : '')], [U.mayus(empresa.razonSocial)], [],
+      ['Concepto', 'Bs'],
+      ['(A) Provisión de las personas activas', R.provAct], ['(B) Provisión de las personas retiradas (aguinaldo ya pagado en finiquito)', R.provRet],
+      ['(C) Total provisionado (A + B)', R.provTotal], ['(D) Aguinaldo a pagar en diciembre (activos)', R.agAct],
+      ['(E) Saldo de la provisión después de pagar el aguinaldo (C − D)', r2(R.provTotal - R.agAct)]];
+    if (R.dicEstimado) res.push(['(F) Provisión de diciembre estimada (si el cliente la envía)', R.dicEstimado], ['(G) Saldo final con diciembre (E + F)', r2(R.provTotal - R.agAct + R.dicEstimado)]);
+    res.push([], ['Aguinaldo de los retirados pagado en finiquitos (informativo)', R.agRet], []);
+    var iniMes = res.length;
+    res.push(['Mes', 'Personas', 'Total ganado', 'Provisión', 'De activos', 'De retirados']);
+    R.meses.forEach(function (m) { res.push(m.hay ? [MES[m.mes - 1], m.personas, m.ganado, m.prov, m.provAct, m.provRet] : [MES[m.mes - 1], 'sin planilla']); });
+    var hojaRes = XLSX.utils.aoa_to_sheet(res), hojaPer = XLSX.utils.aoa_to_sheet(f);
+    var verde = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '235347' } }, alignment: { wrapText: true, vertical: 'center' } };
+    cab.forEach(function (t, c) { var a = XLSX.utils.encode_cell({ c: c, r: 0 }); hojaPer[a].s = JSON.parse(JSON.stringify(verde)); });
+    Object.keys(hojaPer).forEach(function (a) { if (a[0] !== '!' && typeof hojaPer[a].v === 'number' && XLSX.utils.decode_cell(a).c > 6) hojaPer[a].z = '#,##0.00'; });
+    Object.keys(hojaRes).forEach(function (a) {
+      if (a[0] === '!' || typeof hojaRes[a].v !== 'number') return;
+      var q = XLSX.utils.decode_cell(a); if (!(q.r > iniMes && q.c === 1)) hojaRes[a].z = '#,##0.00';
+    });
+    hojaRes['A1'].s = { font: { bold: true, sz: 13, color: { rgb: '0B2B26' } } };
+    hojaRes['!cols'] = [{ wch: 66 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+    hojaPer['!cols'] = [6, 11, 30, 11, 10, 11, 11].concat(MES.map(function () { return 10; }), [13, 26, 11, 11, 11, 11, 7, 6, 14, 14, 34]).map(function (w) { return { wch: w }; });
+    hojaPer['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: cab.length - 1, r: n - 1 } }) };
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, hojaRes, 'Resumen');
+    XLSX.utils.book_append_sheet(wb, hojaPer, 'Por persona');
+    XLSX.writeFile(wb, X.nombreDoc(X.NOMBRES.provision + ' ' + anio + (grupo ? ' ' + grupo : ''), empresa, null) + '.xlsx');
+  };
+
   /* ---------- Plantilla vacía para cargar personal ---------- */
   X.plantillaPersonal = function () {
     var ej = ['1234567', '', 'SC', 'Juan Carlos', 'Pérez', 'López', '', 'M', '15/03/1990', 'BOLIVIANA', '70000000', 'correo@ejemplo.com', 'Asistente', 'Lu - Vi 08:00 - 16:00',

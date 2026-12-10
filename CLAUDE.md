@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 19, desde el 09/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 20, desde el 09/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -125,3 +125,9 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   de la pantalla), «Excel del cálculo» (`X.aguinaldos`, con fórmulas y hoja «Por grupo»), «Planilla con firmas» (`Doc.aguinaldos`)
   e «Informe PDF» (`Doc.informeAguinaldos`: totales, por grupo, por banco, cómo se calcula, plazos y detalle).
 - Plazos (instructivo del Ministerio, nov. 2026): pagar hasta el 20/12 (si no, doble) y planilla en la OVT hasta el 30/12.
+- **Provisión 8,33 % vs. aguinaldo** (versión 20, tarjeta en la pantalla Aguinaldos, con filtro de grupo): `D.provisionAguinaldos(empresaId, anio)`
+  junta a todas las personas de la gestión (de las planillas + personal activo sin planilla), la provisión `provAguinaldo` de cada mes
+  y el aguinaldo que corresponde. Retirados: promedio de los 3 meses anteriores al retiro (si se retiró el último día del mes, ese mes cuenta)
+  y tiempo del año hasta el retiro; se paga con 3 meses o más de servicio continuo aunque vengan del año anterior. Se asume ya pagado en el finiquito
+  (el cliente lo envió aparte), por eso su provisión queda como sobrante. `Doc.resumenProvision`, `Doc.provisionAguinaldos`, `X.provisionAguinaldos`.
+  Diciembre sin planilla: provisión estimada con el ganado de noviembre de los activos. Verificado con el finiquito real (3.780 × 8/12 = 2.520).

@@ -665,3 +665,5 @@ body.sin-sesion .app { visibility: hidden; }
 .tabla th.ordenable:hover .tit-embudo { opacity: .9; }
 .tabla th .tit-embudo.activo { opacity: 1; color: var(--cab-suave); }
 .tabla th .suave, .tabla th span[title] { color: inherit; }
+
+.dn-t tr.dn-subt td { font-weight: 700; background: #EEF5F0; border-top: 1pt solid var(--dn-sep); }

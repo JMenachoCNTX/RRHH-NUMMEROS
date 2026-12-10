@@ -1346,6 +1346,12 @@
       '<button class="btn" id="agXls">' + ic('excel') + 'Excel del cálculo</button>' +
       '<button class="btn" id="agPdf">' + ic('imprimir') + 'Planilla con firmas</button>' +
       '<button class="btn btn-primario" id="agInf">' + ic('imprimir') + 'Informe PDF</button></div>' +
+      '<div class="tarjeta" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">' +
+      '<div style="flex:1;min-width:260px"><b>Provisión ' + String(D.config().provAguinaldo).replace('.', ',') + ' % vs. aguinaldo</b><br><span class="suave">Todas las personas que trabajaron en ' + anioAg +
+      ' (también las retiradas): provisión de cada mes y aguinaldo que corresponde, para revisar lo que envió el cliente.</span></div>' +
+      '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Grupo <select id="agGrupo" style="width:150px"><option value="">Todos</option>' +
+      D.grupos(emp.id).map(function (g) { return '<option>' + e(g) + '</option>'; }).join('') + '</select></label>' +
+      '<button class="btn" id="agProvXls">' + ic('excel') + 'Excel</button><button class="btn btn-primario" id="agProvPdf">' + ic('imprimir') + 'Reporte PDF</button></div>' +
       '<div class="tabla-caja" style="max-height:60vh"><table class="tabla"><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
       (filas.length ? filas.map(function (f, i) {
         return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(f.emp)) + '</td><td>' + e(f.emp.grupo || '') + '</td><td>' + U.fecha(f.emp.fechaIngreso) + '</td>' +
@@ -1375,6 +1381,12 @@
     U.$('#agPdf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.aguinaldos(emp, anioAg, conMonto()), true, X.nombreDoc(X.NOMBRES.aguinaldos + ' ' + anioAg, emp, null)); };
     U.$('#agInf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.informeAguinaldos(emp, anioAg, todas(), pago.fecha), false, X.nombreDoc(X.NOMBRES.aguinaldosInforme + ' ' + anioAg, emp, null)); };
     U.$('#agXls', cont).onclick = function () { if (hayAlgo()) { X.aguinaldos(emp, anioAg, conMonto()); U.aviso('Archivo descargado'); } };
+    var provDatos = function () { return D.provisionAguinaldos(emp.id, anioAg); };
+    U.$('#agProvPdf', cont).onclick = function () {
+      var g = U.$('#agGrupo', cont).value;
+      Doc.imprimir(Doc.provisionAguinaldos(emp, provDatos(), g), true, X.nombreDoc(X.NOMBRES.provision + ' ' + anioAg + (g ? ' ' + g : ''), emp, null));
+    };
+    U.$('#agProvXls', cont).onclick = function () { X.provisionAguinaldos(emp, provDatos(), U.$('#agGrupo', cont).value); U.aviso('Archivo descargado'); };
     U.$('#agBanco', cont).onclick = function () {
       if (!hayAlgo()) return;
       if (!pago.fecha) { U.aviso('Elige la fecha de pago'); return; }

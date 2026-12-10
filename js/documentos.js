@@ -520,5 +520,94 @@
         '<div class="dn-firmas">' + firmaElaborado(empresa) + firmaRepresentante(empresa, 'Aprobado — ') + '</div>');
   };
 
+  /* ---------- Provisión de aguinaldo vs. aguinaldo que corresponde ----------
+     Para revisar si el cliente (Yango) envió bien la provisión del 8,33 %: lo provisionado cada mes, a quién,
+     y cuánto corresponde de aguinaldo (activos: diciembre; retirados: ya pagado por duodécimas en el finiquito). */
+  Doc.resumenProvision = function (datos, grupo) {
+    var r2 = Calc.r2;
+    var ps = datos.personas.filter(function (x) { return !grupo || (x.grupo || 'Sin grupo') === grupo; });
+    var act = ps.filter(function (x) { return !x.retirado; }), ret = ps.filter(function (x) { return x.retirado; });
+    var suma = function (l, k) { return r2(l.reduce(function (s, x) { return s + (typeof k === 'function' ? k(x) : x[k]); }, 0)); };
+    var meses = datos.meses.map(function (m) {
+      var o = { mes: m.mes, hay: m.hay, estado: m.estado, personas: 0, ganado: 0, prov: 0, provAct: 0, provRet: 0 };
+      ps.forEach(function (x) {
+        if (x.prov[m.mes] === undefined) return;
+        o.personas++; o.ganado = r2(o.ganado + (x.ganado[m.mes] || 0)); o.prov = r2(o.prov + x.prov[m.mes]);
+        if (x.retirado) o.provRet = r2(o.provRet + x.prov[m.mes]); else o.provAct = r2(o.provAct + x.prov[m.mes]);
+      });
+      return o;
+    });
+    var ultimo = 0; meses.forEach(function (m) { if (m.hay) ultimo = m.mes; });
+    /* Diciembre todavía sin planilla: se estima con el ganado de noviembre de los activos */
+    var cfgPct = (D.config() || {}).provAguinaldo || 8.33;
+    var dicEst = meses[11].hay ? 0 : suma(act, function (x) { return (x.ganado[11] || 0) * cfgPct / 100; });
+    return {
+      personas: ps, activos: act, retirados: ret, meses: meses, ultimoMes: ultimo, dicEstimado: dicEst, pct: cfgPct,
+      provAct: suma(act, 'provTotal'), provRet: suma(ret, 'provTotal'), provTotal: suma(ps, 'provTotal'),
+      agAct: suma(act, 'aguinaldo'), agRet: suma(ret, 'aguinaldo')
+    };
+  };
+  Doc.provisionAguinaldos = function (empresa, datos, grupo) {
+    var R = Doc.resumenProvision(datos, grupo), anio = datos.anio, MES = Calc.MESES;
+    var periodo = 'Gestión ' + anio + (grupo ? ' | Grupo ' + grupo : '');
+    var hastaTxt = R.ultimoMes ? 'enero a ' + MES[R.ultimoMes - 1].toLowerCase() : 'sin planillas';
+    var kpi = function (txt, v, sub, grande) { return '<div class="dn-kpi' + (grande ? ' grande' : '') + '"><span>' + txt + '</span><b>' + v + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>'; };
+    var falta = Calc.r2(R.agAct - R.provAct);
+    var kpis = '<div class="dn-kpis">' +
+      kpi('Provisión ' + String(R.pct).replace('.', ',') + ' % acumulada', 'Bs ' + bs(R.provTotal), hastaTxt + ' · ' + R.personas.length + ' persona(s)', true) +
+      kpi('Aguinaldo a pagar en diciembre', 'Bs ' + bs(R.agAct), R.activos.length + ' persona(s) activa(s)') +
+      kpi('Provisión de los retirados', 'Bs ' + bs(R.provRet), R.retirados.length + ' persona(s) · ya pagado en finiquito') +
+      kpi(falta > 0 ? 'Falta para el aguinaldo' : 'Sobra de los activos', 'Bs ' + bs(Math.abs(falta)), 'aguinaldo − provisión de activos') + '</div>';
+    /* Cuadro de conciliación */
+    var fila = function (txt, v, cls, nota) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + txt + (nota ? ' <span class="dn-gris">' + nota + '</span>' : '') + '</td><td class="n">' + bs(v) + '</td></tr>'; };
+    var conc = '<h3 class="dn-sub">¿Alcanza la provisión? <span>' + hastaTxt + '</span></h3><table class="dn-t"><tbody>' +
+      fila('(A) Provisión de las personas activas', R.provAct) +
+      fila('(B) Provisión de las personas retiradas', R.provRet, '', '— su aguinaldo ya se pagó en el finiquito con dinero aparte') +
+      fila('(C) Total provisionado (A + B)', R.provTotal, 'fuerte') +
+      fila('(D) Aguinaldo a pagar en diciembre (activos)', R.agAct) +
+      fila('(E) Saldo de la provisión después de pagar el aguinaldo (C − D)', Calc.r2(R.provTotal - R.agAct), 'fuerte') +
+      (R.dicEstimado ? fila('(F) Provisión de diciembre, si el cliente la envía (estimada con noviembre)', R.dicEstimado) +
+        fila('(G) Saldo final con diciembre (E + F)', Calc.r2(R.provTotal - R.agAct + R.dicEstimado), 'fuerte') : '') +
+      '</tbody></table>' +
+      '<p class="dn-glosa">El aguinaldo de los retirados (Bs ' + bs(R.agRet) + ' por duodécimas) se pagó en sus finiquitos, que el cliente envió completos. ' +
+      'Por eso su provisión (B) no se usa: es dinero que el cliente ya envió dos veces para esas personas. Compare la columna «Provisión» de cada mes con lo que llegó en los costos fijos.</p>';
+    /* Por mes */
+    var tm = { personas: 0, ganado: 0, prov: 0, provAct: 0, provRet: 0 };
+    var porMes = '<h3 class="dn-sub">Provisión por mes <span>para comparar con lo que envió el cliente</span></h3><table class="dn-t"><thead><tr><th>Mes</th><th class="n">Personas</th><th class="n">Total ganado</th><th class="n">Provisión ' + String(R.pct).replace('.', ',') + ' %</th><th class="n">De activos</th><th class="n">De retirados</th></tr></thead><tbody>' +
+      R.meses.map(function (m) {
+        if (!m.hay) return '<tr><td>' + MES[m.mes - 1] + '</td><td colspan="5" class="dn-gris">' + (m.mes === 12 && R.dicEstimado ? 'sin planilla todavía (estimado Bs ' + bs(R.dicEstimado) + ')' : 'sin planilla en el sistema') + '</td></tr>';
+        ['personas', 'ganado', 'prov', 'provAct', 'provRet'].forEach(function (k) { tm[k] = Calc.r2(tm[k] + m[k]); });
+        return '<tr><td>' + MES[m.mes - 1] + (m.estado === 'cerrada' ? '' : ' <span class="dn-gris">(borrador)</span>') + '</td><td class="n">' + m.personas + '</td><td class="n">' + bs(m.ganado) + '</td><td class="n fuerte">' + bs(m.prov) +
+          '</td><td class="n">' + bs(m.provAct) + '</td><td class="n">' + bs(m.provRet) + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td>TOTAL</td><td class="n"></td><td class="n">' + bs(tm.ganado) + '</td><td class="n">' + bs(tm.prov) + '</td><td class="n">' + bs(tm.provAct) + '</td><td class="n">' + bs(tm.provRet) + '</td></tr></tfoot></table>';
+    /* Por persona */
+    var filaP = function (x, i) {
+      var est = x.retirado ? 'Retirado' + (x.emp.fechaRetiro ? ' ' + U.fecha(x.emp.fechaRetiro) : ' (sin fecha)') : 'Activo';
+      var base = x.mesesBase.map(function (q) { return MES[q.mes - 1].slice(0, 3).toLowerCase(); }).join('-');
+      var tiempo = x.a.meses >= 12 ? 'Año completo' : x.a.meses + ' m ' + x.a.dias + ' d';
+      var obs = !x.aguinaldo ? 'No corresponde (menos de 3 meses)' : x.retirado ? 'Pagado en finiquito' : 'A pagar en diciembre';
+      if (x.estimado) obs += ' · promedio con sueldo básico';
+      return '<tr><td class="c">' + (i + 1) + '</td><td class="nom">' + e(U.mayus(U.nombreCompleto(x.emp))) + (x.grupo && !grupo ? ' <span class="dn-gris">· ' + e(x.grupo) + '</span>' : '') + '</td><td>' + est +
+        '</td><td class="c">' + U.fecha(x.emp.fechaIngreso) + '</td><td class="c">' + x.mesesProv + '</td><td class="n">' + bs(x.provTotal) + '</td><td class="n">' + bs(x.a.promedio) + ' <span class="dn-gris">' + base + '</span></td><td class="c">' + tiempo +
+        '</td><td class="n fuerte">' + bs(x.aguinaldo) + '</td><td class="n">' + bs(x.diferencia) + '</td><td>' + obs + '</td></tr>';
+    };
+    var cabP = '<thead><tr><th>Nro</th><th>Nombre</th><th>Estado</th><th>Ingreso</th><th>Meses prov.</th><th>Provisión</th><th>Promedio (meses)</th><th>Tiempo ' + anio + '</th><th>Aguinaldo</th><th>Provisión − aguinaldo</th><th>Observación</th></tr></thead>';
+    var sub = function (txt, l) {
+      return '<tr class="dn-subt"><td colspan="5">' + txt + ' (' + l.length + ')</td><td class="n">' + bs(l.reduce(function (s, x) { return s + x.provTotal; }, 0)) + '</td><td colspan="2"></td><td class="n">' +
+        bs(l.reduce(function (s, x) { return s + x.aguinaldo; }, 0)) + '</td><td class="n">' + bs(l.reduce(function (s, x) { return s + x.diferencia; }, 0)) + '</td><td></td></tr>';
+    };
+    var detalle = '<table class="dn-t dn-mini dn-persona">' + cabP + '<tbody>' +
+      R.activos.map(filaP).join('') + sub('Subtotal activos', R.activos) +
+      R.retirados.map(function (x, i) { return filaP(x, R.activos.length + i); }).join('') + sub('Subtotal retirados', R.retirados) +
+      '</tbody><tfoot><tr><td colspan="5">TOTAL</td><td class="n">' + bs(R.provTotal) + '</td><td colspan="2"></td><td class="n">' + bs(Calc.r2(R.agAct + R.agRet)) + '</td><td class="n">' + bs(Calc.r2(R.provTotal - R.agAct - R.agRet)) + '</td><td></td></tr></tfoot></table>' +
+      '<p class="dn-glosa">Provisión = ' + String(R.pct).replace('.', ',') + ' % del total ganado de cada planilla del sistema. Aguinaldo: activos con el promedio de septiembre a noviembre; retirados con los 3 meses anteriores al retiro, ' +
+      'por el tiempo trabajado en ' + anio + ' (promedio ÷ 12 × meses + promedio ÷ 360 × días), con mínimo de 3 meses de trabajo continuo.</p>';
+    var t = 'Provisión de aguinaldos';
+    return hoja(encabezado(empresa, t, periodo) + titulo('Provisión de aguinaldo vs. aguinaldo que corresponde', U.mayus(empresa.razonSocial) + ' | ' + periodo + ' | (Bs)') + kpis +
+        '<div class="dn-dos dn-dos-gr"><div>' + conc + '</div><div>' + porMes + '</div></div>', { horizontal: true }) +
+      hoja(encabezado(empresa, t, periodo) + titulo('Detalle por persona', 'Todas las personas que trabajaron en la gestión ' + anio) + detalle +
+        '<div class="dn-firmas">' + firmaElaborado(empresa) + firmaRepresentante(empresa, 'Revisado — ') + '</div>', { horizontal: true });
+  };
+
   global.Doc = Doc;
 })(window);

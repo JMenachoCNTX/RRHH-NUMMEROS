@@ -291,6 +291,65 @@
       return nombres.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); })
         .map(function (g) { return { grupo: g, filas: m[g], totales: Calc.totalizar(m[g].map(function (x) { return x.r; })) }; });
     },
+    /* Provisión de aguinaldo (8,33 % del total ganado de cada planilla) frente al aguinaldo que corresponde.
+       Todas las personas que trabajaron en la gestión: activas (aguinaldo de diciembre) y retiradas (aguinaldo por
+       duodécimas que se pagó en el finiquito). Devuelve {personas:[...], meses:[{mes, hay, personas, ganado, prov, provRet}]}. */
+    provisionAguinaldos: function (empresaId, anio) {
+      var r2 = Calc.r2, inicio = new Date(anio, 0, 1), fin = new Date(anio, 11, 31);
+      var gente = {}, orden = [];
+      var meses = [];
+      var tomar = function (id, emp) { if (!gente[id]) { gente[id] = { id: id, emp: D.empleado(id) || emp, ganado: {}, prov: {} }; orden.push(id); } return gente[id]; };
+      for (var m = 1; m <= 12; m++) {
+        var p = D.planillaDe(empresaId, anio, m), info = { mes: m, hay: !!p, estado: p ? p.estado : '', personas: 0, ganado: 0, prov: 0, provRet: 0 };
+        if (p) D.calcularPlanilla(p).filas.forEach(function (x) {
+          var g = tomar(x.fila.empleadoId, x.emp);
+          g.ganado[m] = r2((g.ganado[m] || 0) + x.r.totalGanado); g.prov[m] = r2((g.prov[m] || 0) + x.r.provAguinaldo);
+          if (!g.grupo) g.grupo = x.grupo;
+          info.personas++; info.ganado = r2(info.ganado + x.r.totalGanado); info.prov = r2(info.prov + x.r.provAguinaldo);
+        });
+        meses.push(info);
+      }
+      /* Personal que trabajó en el año pero no figura en ninguna planilla (ej. ingresó en diciembre) */
+      D.empleados(empresaId).forEach(function (k) {
+        var ing = Calc.aFecha(k.fechaIngreso), ret = Calc.aFecha(k.fechaRetiro);
+        if (!ing || ing > fin || (ret && ret < inicio)) return;
+        if ((k.estado || 'ACTIVO') === 'RETIRADO' && !ret) return;
+        tomar(k.id, k);
+      });
+      var diasEntre = function (a, b) { return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000) + 1; };
+      var personas = orden.map(function (id) {
+        var g = gente[id], k = g.emp || {};
+        var ret = Calc.aFecha(k.fechaRetiro), ing = Calc.aFecha(k.fechaIngreso);
+        var retirado = (k.estado || 'ACTIVO') === 'RETIRADO' || !!(ret && ret <= fin);
+        /* Meses del promedio: sep–oct–nov para activos; para retirados, los 3 meses anteriores al retiro
+           (si se retiró el último día del mes, ese mes cuenta: retiro 31/08 → jun, jul, ago) */
+        var mesesBase = [];
+        if (retirado && ret) {
+          var ultimo = ret.getDate() >= Calc.ultimoDiaMes(ret.getFullYear(), ret.getMonth() + 1).getDate() || ret.getDate() >= 30;
+          var base = new Date(ret.getFullYear(), ret.getMonth() + (ultimo ? 0 : -1), 1);
+          for (var i = 2; i >= 0; i--) { var d = new Date(base.getFullYear(), base.getMonth() - i, 1); mesesBase.push({ anio: d.getFullYear(), mes: d.getMonth() + 1 }); }
+        } else mesesBase = [9, 10, 11].map(function (mm) { return { anio: anio, mes: mm }; });
+        var montos = mesesBase.map(function (q) { return q.anio === anio && g.ganado[q.mes] !== undefined ? g.ganado[q.mes] : D.totalGanadoMes(id, q.anio, q.mes); });
+        var estimado = !montos.some(function (v) { return v > 0; });
+        if (estimado) montos = [0, 0, Calc.num(k.sueldoBasico)];
+        var a = Calc.calcularAguinaldo(k, anio, montos, anio + '-12-31');
+        /* Mínimo de 3 meses de servicio continuo en la empresa (puede venir del año anterior) */
+        var hasta = ret && ret < fin ? ret : fin;
+        var servicio = ing ? diasEntre(ing, hasta) : 0;
+        var aguinaldo = a.aguinaldo;
+        if (!aguinaldo && servicio >= 90 && a.diasTotales > 0) aguinaldo = r2(a.promedio / 12 * a.meses + a.promedio / 360 * a.dias);
+        var provTotal = r2(Object.keys(g.prov).reduce(function (s, mm) { return s + g.prov[mm]; }, 0));
+        if (retirado) meses.forEach(function (info) { if (g.prov[info.mes]) info.provRet = r2(info.provRet + g.prov[info.mes]); });
+        return {
+          id: id, emp: k, grupo: g.grupo || k.grupo || '', retirado: retirado, sinFechaRetiro: retirado && !ret,
+          ganado: g.ganado, prov: g.prov, provTotal: provTotal, mesesProv: Object.keys(g.prov).length,
+          mesesBase: mesesBase, montosBase: montos, estimado: estimado, a: a, aguinaldo: aguinaldo, servicio: servicio,
+          diferencia: r2(provTotal - aguinaldo)
+        };
+      });
+      personas.sort(function (x, y) { return (x.retirado - y.retirado) || U.nombreCompleto(x.emp).localeCompare(U.nombreCompleto(y.emp), 'es'); });
+      return { anio: anio, personas: personas, meses: meses };
+    },
     totalGanadoMes: function (empleadoId, anio, mes) {
       var emp = D.empleado(empleadoId); if (!emp) return 0;
       var p = D.planillaDe(emp.empresaId, anio, mes); if (!p) return 0;

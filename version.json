@@ -1,9 +1,9 @@
 {
-  "version": "19",
+  "version": "20",
   "fecha": "09/12/2026",
   "novedades": [
-    "Aguinaldos: nuevo botón «Banco Ganadero» para descargar el archivo de pago del aguinaldo.",
-    "Nuevo «Informe PDF» de aguinaldos para gerencia (totales, por grupo, por banco y plazos) y Excel del cálculo con fórmulas.",
-    "La pantalla de aguinaldos muestra solo al personal activo; quien se retiró lo cobra en su finiquito."
+    "Aguinaldos: nuevo reporte «Provisión 8,33 % vs. aguinaldo» en PDF y Excel, con todas las personas del año (activas y retiradas).",
+    "Muestra la provisión de cada mes y de cada persona, el aguinaldo que corresponde y si la provisión alcanza.",
+    "Se puede sacar por grupo (por ejemplo, solo Yango)."
   ]
 }
