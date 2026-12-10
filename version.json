@@ -1,9 +1,9 @@
 {
-  "version": "18",
-  "fecha": "08/12/2026",
+  "version": "19",
+  "fecha": "09/12/2026",
   "novedades": [
-    "RC-IVA: el saldo a favor de cada trabajador pasa solo al mes siguiente y ya no se le descuenta por error.",
-    "Haz clic en el nombre para ver el saldo anterior y el que queda; ahí también lo puedes escribir a mano.",
-    "La revisión antes de cerrar o generar archivos muestra quién tiene saldo a favor."
+    "Aguinaldos: nuevo botón «Banco Ganadero» para descargar el archivo de pago del aguinaldo.",
+    "Nuevo «Informe PDF» de aguinaldos para gerencia (totales, por grupo, por banco y plazos) y Excel del cálculo con fórmulas.",
+    "La pantalla de aguinaldos muestra solo al personal activo; quien se retiró lo cobra en su finiquito."
   ]
 }

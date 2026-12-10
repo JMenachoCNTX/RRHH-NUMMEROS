@@ -450,5 +450,75 @@
         '<div class="dn-firmas">' + firmaElaborado(empresa) + firmaRepresentante(empresa, 'Aprobado — ') + '</div>');
   };
 
+  /* ---------- Informe de aguinaldos (para gerencia) ----------
+     filas: [{emp, meses, a}] de TODAS las personas activas (las que no llegan a 3 meses van con 0).
+     Página 1: totales, por grupo, por banco, plazos y puntos a revisar. Página 2: detalle por persona. */
+  Doc.informeAguinaldos = function (empresa, anio, filas, fechaPago) {
+    var r2 = Calc.r2, periodo = 'Gestión ' + anio;
+    var pagan = filas.filter(function (f) { return f.a.aguinaldo > 0; }), noCorr = filas.filter(function (f) { return !(f.a.aguinaldo > 0); });
+    var total = r2(pagan.reduce(function (t, f) { return t + f.a.aguinaldo; }, 0));
+    var completos = pagan.filter(function (f) { return f.a.meses >= 12; }).length;
+    var kpi = function (txt, v, sub, grande) { return '<div class="dn-kpi' + (grande ? ' grande' : '') + '"><span>' + txt + '</span><b>' + v + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>'; };
+    var kpis = '<div class="dn-kpis">' +
+      kpi('Total aguinaldos a pagar', 'Bs ' + bs(total), pagan.length + ' persona(s) · fecha de pago ' + U.fecha(fechaPago || U.hoyIso()), true) +
+      kpi('Personas activas', String(filas.length), noCorr.length ? noCorr.length + ' sin derecho aún (menos de 3 meses)' : 'todas tienen derecho') +
+      kpi('Año completo', String(completos), (pagan.length - completos) + ' proporcional(es) por meses y días') +
+      kpi('Aguinaldo promedio', 'Bs ' + bs(pagan.length ? total / pagan.length : 0), 'por persona') + '</div>';
+    /* Por grupo */
+    var g = {}, ng = [];
+    pagan.forEach(function (f) { var k = f.emp.grupo || 'Sin grupo'; if (!g[k]) { g[k] = { n: 0, v: 0 }; ng.push(k); } g[k].n++; g[k].v = r2(g[k].v + f.a.aguinaldo); });
+    ng.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
+    var porGrupo = '';
+    if (ng.length > 1 || (ng.length === 1 && ng[0] !== 'Sin grupo')) {
+      porGrupo = '<h3 class="dn-sub">¿Cuánto corresponde a cada grupo? <span>se paga en una sola planilla</span></h3>' +
+        barrasH(ng.map(function (k) { return { txt: k, v: g[k].v, sub: g[k].n + ' pers.' }; }), { titulo: 'Aguinaldo por grupo' }) +
+        '<table class="dn-t"><thead><tr><th>Grupo</th><th class="n">Personas</th><th class="n">Aguinaldo Bs</th><th class="n">%</th></tr></thead><tbody>' +
+        ng.map(function (k) { return '<tr><td>' + e(k) + '</td><td class="n">' + g[k].n + '</td><td class="n fuerte">' + bs(g[k].v) + '</td><td class="n">' + pct(g[k].v, total) + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>TOTAL</td><td class="n">' + pagan.length + '</td><td class="n">' + bs(total) + '</td><td class="n">100 %</td></tr></tfoot></table>';
+    }
+    /* Por banco */
+    var pb = {};
+    pagan.forEach(function (f) {
+      var dp = X.destinoPago(f.emp), b = D.bancoPorAbrev(dp.banco), k = b ? b.abrev : 'SIN BANCO';
+      pb[k] = pb[k] || { txt: b ? (b.nombre || b.abrev) : 'Sin banco / cuenta', n: 0, v: 0, gan: k === 'GANADERO', sin: !b };
+      pb[k].n++; pb[k].v = r2(pb[k].v + f.a.aguinaldo);
+    });
+    var bancos = Object.keys(pb).map(function (k) { return pb[k]; }).sort(function (a, b) { return b.v - a.v; });
+    var tablaBancos = '<table class="dn-t"><thead><tr><th>Banco del trabajador</th><th class="n">Personas</th><th class="n">Monto Bs</th></tr></thead><tbody>' +
+      bancos.map(function (b) { return '<tr><td>' + e(b.txt) + (b.sin ? '' : ' <span class="dn-gris">' + (b.gan ? '(misma entidad)' : '(ACH)') + '</span>') + '</td><td class="n">' + b.n + '</td><td class="n">' + bs(b.v) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>TOTAL A TRANSFERIR</td><td class="n">' + pagan.length + '</td><td class="n">' + bs(total) + '</td></tr></tfoot></table>';
+    /* Cómo se calcula y plazos */
+    var reglas = '<h3 class="dn-sub">¿Cómo se calcula?</h3><ul class="dn-lista">' +
+      '<li>Base: <b>promedio del total ganado</b> de septiembre, octubre y noviembre (sueldo, antigüedad, horas extra y recargos).</li>' +
+      '<li>Año completo = un sueldo promedio. Si entró en el año: promedio ÷ 12 × meses + promedio ÷ 360 × días.</li>' +
+      '<li>Corresponde a quien trabajó <b>3 meses o más</b> en el año.</li>' +
+      '<li>Se paga <b>íntegro, sin descuentos</b> (no se retiene Gestora ni RC-IVA).</li></ul>';
+    var avisos = [];
+    avisos.push('Pago al personal: hasta el <b>20/12/' + anio + '</b>. Si se paga tarde, la ley obliga a pagarlo doble.');
+    avisos.push('Planilla de aguinaldos al Ministerio de Trabajo (OVT): hasta el <b>30/12/' + anio + '</b>.');
+    var sinCuenta = pagan.filter(function (f) { var dp = X.destinoPago(f.emp); return !dp.cuenta || !D.bancoPorAbrev(dp.banco); });
+    if (sinCuenta.length) avisos.push('Sin banco o cuenta: <b>' + e(sinCuenta.map(function (f) { return U.nombreCompleto(f.emp); }).join(', ')) + '</b>.');
+    var terceros = pagan.filter(function (f) { return X.destinoPago(f.emp).tercero; });
+    if (terceros.length) avisos.push('Pago a tercero autorizado: <b>' + e(terceros.map(function (f) { return U.nombreCompleto(f.emp) + ' → ' + X.destinoPago(f.emp).nombre; }).join(' · ')) + '</b>.');
+    if (noCorr.length) avisos.push('Sin derecho todavía (menos de 3 meses): <b>' + e(noCorr.map(function (f) { return U.nombreCompleto(f.emp); }).join(', ')) + '</b>.');
+    var aMano = pagan.filter(function (f) { return f.manual; });
+    if (aMano.length) avisos.push('Con montos escritos a mano o sin planilla de algún mes: <b>' + e(aMano.map(function (f) { return U.nombreCompleto(f.emp); }).join(', ')) + '</b>.');
+    var revisar = '<h3 class="dn-sub">Plazos y puntos a revisar</h3><ul class="dn-lista">' + avisos.map(function (a) { return '<li>' + a + '</li>'; }).join('') + '</ul>';
+    /* Página 2: detalle */
+    var det = pagan.slice().sort(function (a, b) { return b.a.aguinaldo - a.a.aguinaldo; }).map(function (f, i) {
+      return '<tr><td class="c">' + (i + 1) + '</td><td class="nom">' + e(U.mayus(U.nombreCompleto(f.emp))) + (f.emp.grupo ? ' <span class="dn-gris">· ' + e(f.emp.grupo) + '</span>' : '') + '</td><td class="cargo">' + e(f.emp.cargo || '') +
+        '</td><td class="c">' + U.fecha(f.emp.fechaIngreso) + '</td><td class="n">' + bs(f.a.promedio) + '</td><td class="c">' + (f.a.meses >= 12 ? 'Año completo' : f.a.meses + ' m ' + f.a.dias + ' d') +
+        '</td><td class="n fuerte">' + bs(f.a.aguinaldo) + '</td></tr>';
+    }).join('');
+    var detalle = '<h3 class="dn-sub">Aguinaldo de cada persona <span>de mayor a menor</span></h3>' +
+      '<table class="dn-t dn-mini dn-persona"><thead><tr><th>Nro</th><th>Nombre</th><th>Cargo</th><th>Ingreso</th><th>Promedio</th><th>Tiempo</th><th>Aguinaldo</th></tr></thead><tbody>' + det +
+      '</tbody><tfoot><tr><td colspan="6">TOTAL AGUINALDOS</td><td class="n">' + bs(total) + '</td></tr></tfoot></table>';
+    var sub = U.mayus(empresa.razonSocial) + ' | ' + periodo + ' | (Bs)';
+    return hoja(encabezado(empresa, 'Informe de Aguinaldos', periodo) + titulo('Informe del aguinaldo de navidad', sub) + kpis + porGrupo +
+        '<div class="dn-dos dn-dos-gr"><div><h3 class="dn-sub">Pago por banco</h3>' + tablaBancos + reglas + '</div><div>' + revisar + '</div></div>') +
+      hoja(encabezado(empresa, 'Informe de Aguinaldos', periodo) + titulo('Detalle por persona', sub) + detalle +
+        '<div class="dn-firmas">' + firmaElaborado(empresa) + firmaRepresentante(empresa, 'Aprobado — ') + '</div>');
+  };
+
   global.Doc = Doc;
 })(window);

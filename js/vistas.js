@@ -1305,48 +1305,83 @@
   /* =========================================================
      AGUINALDOS
      ========================================================= */
-  var anioAg = null;
+  var anioAg = null, aguiMano = {}, aguiPago = {};
   V.aguinaldos = function (cont) {
     var emp = D.empresaActiva(); if (!emp) { cont.innerHTML = sinEmpresa(); return; }
     anioAg = anioAg || hoy.getFullYear();
+    var clave = emp.id + '-' + anioAg, hoyI = U.hoyIso();
+    var pago = aguiPago[clave] = aguiPago[clave] || {
+      fecha: hoyI >= anioAg + '-12-01' && hoyI <= anioAg + '-12-20' ? hoyI : anioAg + '-12-18', glosa: 'Aguinaldo ' + anioAg };
+    /* Solo personal ACTIVO al 31 de diciembre: quien se retiró cobra su aguinaldo en el finiquito */
+    var fin = new Date(anioAg, 11, 31);
     var lista = D.empleados().filter(function (k) {
-      var fin = new Date(anioAg, 11, 31), ini = new Date(anioAg, 0, 1);
       var ing = Calc.aFecha(k.fechaIngreso), ret = Calc.aFecha(k.fechaRetiro);
-      if (k.estado === 'RETIRADO' && !ret) return false;
-      return ing && ing <= fin && (!ret || ret >= ini);
-    });
+      if ((k.estado || 'ACTIVO') === 'RETIRADO') return false;
+      if (ret && ret < fin) return false;
+      return ing && ing <= fin;
+    }).sort(function (a, b) { return U.nombreCompleto(a).localeCompare(U.nombreCompleto(b), 'es'); });
+    var calcular = function (f) { f.a = Calc.calcularAguinaldo(f.emp, anioAg, f.base, anioAg + '-12-31'); };
     var filas = lista.map(function (k) {
       var meses = [9, 10, 11].map(function (m) { return D.totalGanadoMes(k.id, anioAg, m); });
-      var base = meses.some(function (v) { return v > 0; }) ? meses : [0, 0, Calc.num(k.sueldoBasico)];
-      return { emp: k, meses: meses, base: base, a: Calc.calcularAguinaldo(k, anioAg, base, anioAg + '-12-31') };
+      var sinPlanilla = !meses.some(function (v) { return v > 0; });
+      var base = sinPlanilla ? [0, 0, Calc.num(k.sueldoBasico)] : meses.slice();
+      var mano = aguiMano[anioAg + '-' + k.id];
+      if (mano) base = mano.slice();
+      var f = { emp: k, meses: meses, base: base, manual: !!mano || sinPlanilla };
+      calcular(f); return f;
     });
-    var tot = filas.reduce(function (s, f) { return s + f.a.aguinaldo; }, 0);
+    var suma = function () { return filas.reduce(function (s, f) { return s + f.a.aguinaldo; }, 0); };
+    var conDerecho = function () { return filas.filter(function (f) { return f.a.aguinaldo > 0; }).length; };
+    var celdaAg = function (f) { return f.a.aguinaldo > 0 ? '<b>' + bs(f.a.aguinaldo) + '</b>' : '<span class="suave" title="Trabajó menos de 3 meses en el año">No corresponde</span>'; };
     var h = '<div class="tarjeta-cab"><div><span class="kicker">' + e(emp.razonSocial) + '</span><h2 style="font-size:30px">Aguinaldo de Navidad</h2>' +
-      '<p class="suave">Promedio de los totales ganados de septiembre, octubre y noviembre × tiempo trabajado en el año (mínimo 3 meses).</p></div>' +
-      '<div class="acciones"><select id="anioAg" style="width:100px">' + opcionesAnio(anioAg) + '</select><button class="btn" id="agXls">' + ic('excel') + 'Excel</button><button class="btn btn-primario" id="agPdf">' + ic('imprimir') + 'Imprimir / PDF</button></div></div>' +
-      '<div class="alerta" style="margin-bottom:14px"><span>Los meses se toman de las planillas guardadas. Si aún no existe la planilla de un mes, puedes escribir el monto a mano. Si no hay ninguna, se usa el sueldo básico.</span></div>' +
-      '<div class="tabla-caja" style="max-height:64vh"><table class="tabla"><thead><tr><th class="fija">Trabajador</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
-      filas.map(function (f, i) {
-        return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(f.emp)) + '</td><td>' + U.fecha(f.emp.fechaIngreso) + '</td>' +
+      '<p class="suave">Promedio de los totales ganados de septiembre, octubre y noviembre × tiempo trabajado en el año (mínimo 3 meses). Se paga sin descuentos.</p></div>' +
+      '<div class="acciones"><select id="anioAg" style="width:100px">' + opcionesAnio(anioAg) + '</select></div></div>' +
+      '<div class="alerta" style="margin-bottom:14px"><span>Solo personal <b>activo</b> (quien se retiró cobra su aguinaldo en el finiquito). Los meses salen de las planillas guardadas; si falta alguna, puedes escribir el monto a mano. ' +
+      '<b>Plazos ' + anioAg + ':</b> pagar hasta el 20/12 (si no, se paga doble) y presentar la planilla en la OVT del Ministerio hasta el 30/12.</span></div>' +
+      '<div class="tarjeta" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">' +
+      '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Fecha de pago <input type="date" id="agFecha" value="' + e(pago.fecha) + '" style="width:160px"></label>' +
+      '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Glosa <input id="agGlosa" value="' + e(pago.glosa) + '" style="width:200px"></label>' +
+      '<span style="flex:1"></span>' +
+      '<button class="btn" id="agBanco">' + ic('excel') + 'Banco Ganadero</button>' +
+      '<button class="btn" id="agXls">' + ic('excel') + 'Excel del cálculo</button>' +
+      '<button class="btn" id="agPdf">' + ic('imprimir') + 'Planilla con firmas</button>' +
+      '<button class="btn btn-primario" id="agInf">' + ic('imprimir') + 'Informe PDF</button></div>' +
+      '<div class="tabla-caja" style="max-height:60vh"><table class="tabla"><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
+      (filas.length ? filas.map(function (f, i) {
+        return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(f.emp)) + '</td><td>' + e(f.emp.grupo || '') + '</td><td>' + U.fecha(f.emp.fechaIngreso) + '</td>' +
           f.base.map(function (v, j) { return '<td class="num"><input data-m="' + j + '" value="' + (v ? Calc.r2(v) : '') + '" placeholder="0" style="width:96px"></td>'; }).join('') +
-          '<td class="num" data-o="p">' + bs(f.a.promedio) + '</td><td class="num" data-o="m">' + f.a.meses + '</td><td class="num" data-o="d">' + f.a.dias + '</td><td class="num destacado" data-o="a"><b>' + bs(f.a.aguinaldo) + '</b></td></tr>';
-      }).join('') + '</tbody><tfoot><tr><td class="fija" colspan="8">TOTAL AGUINALDOS</td><td class="num destacado" id="agTot">' + bs(tot) + '</td></tr></tfoot></table></div>';
+          '<td class="num" data-o="p">' + bs(f.a.promedio) + '</td><td class="num" data-o="m">' + f.a.meses + '</td><td class="num" data-o="d">' + f.a.dias + '</td><td class="num destacado" data-o="a">' + celdaAg(f) + '</td></tr>';
+      }).join('') : '<tr><td colspan="10" class="suave">No hay personal activo en esta empresa.</td></tr>') +
+      '</tbody><tfoot><tr><td class="fija" colspan="9">TOTAL AGUINALDOS (<span id="agN">' + conDerecho() + '</span> personas)</td><td class="num destacado" id="agTot">' + bs(suma()) + '</td></tr></tfoot></table></div>';
     cont.innerHTML = h;
     U.$('#anioAg', cont).onchange = function (ev) { anioAg = +ev.target.value; V.aguinaldos(cont); };
+    U.$('#agFecha', cont).onchange = function (ev) { pago.fecha = ev.target.value; };
+    U.$('#agGlosa', cont).onchange = function (ev) { pago.glosa = ev.target.value; };
     U.$$('tbody input', cont).forEach(function (inp) {
       inp.oninput = function () {
         var tr = inp.closest('tr'), f = filas[+tr.dataset.i];
         f.base[+inp.dataset.m] = Calc.num(inp.value);
-        f.meses = f.base.slice();
-        f.a = Calc.calcularAguinaldo(f.emp, anioAg, f.base, anioAg + '-12-31');
+        aguiMano[anioAg + '-' + f.emp.id] = f.base.slice(); f.manual = true;
+        calcular(f);
         U.$('[data-o="p"]', tr).textContent = bs(f.a.promedio); U.$('[data-o="m"]', tr).textContent = f.a.meses; U.$('[data-o="d"]', tr).textContent = f.a.dias;
-        U.$('[data-o="a"]', tr).innerHTML = '<b>' + bs(f.a.aguinaldo) + '</b>';
-        U.$('#agTot', cont).textContent = bs(filas.reduce(function (s, x) { return s + x.a.aguinaldo; }, 0));
+        U.$('[data-o="a"]', tr).innerHTML = celdaAg(f);
+        U.$('#agTot', cont).textContent = bs(suma()); U.$('#agN', cont).textContent = conDerecho();
       };
     });
-    var lista2 = function () { return filas.map(function (f) { return { emp: f.emp, meses: f.base, a: f.a }; }).filter(function (f) { return f.a.aguinaldo > 0; }); };
-    U.$('#agPdf', cont).onclick = function () { Doc.imprimir(Doc.aguinaldos(emp, anioAg, lista2()), true, X.nombreDoc('Planilla de Aguinaldos ' + anioAg, emp, null)); };
-    U.$('#agXls', cont).onclick = function () { X.aguinaldos(emp, anioAg, lista2()); U.aviso('Archivo descargado'); };
+    /* Para los documentos: «meses» son los montos usados en el cálculo */
+    var todas = function () { return filas.map(function (f) { return { emp: f.emp, meses: f.base, a: f.a, manual: f.manual }; }); };
+    var conMonto = function () { return todas().filter(function (f) { return f.a.aguinaldo > 0; }); };
+    var hayAlgo = function () { if (conMonto().length) return true; U.aviso('No hay aguinaldos para pagar'); return false; };
+    U.$('#agPdf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.aguinaldos(emp, anioAg, conMonto()), true, X.nombreDoc(X.NOMBRES.aguinaldos + ' ' + anioAg, emp, null)); };
+    U.$('#agInf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.informeAguinaldos(emp, anioAg, todas(), pago.fecha), false, X.nombreDoc(X.NOMBRES.aguinaldosInforme + ' ' + anioAg, emp, null)); };
+    U.$('#agXls', cont).onclick = function () { if (hayAlgo()) { X.aguinaldos(emp, anioAg, conMonto()); U.aviso('Archivo descargado'); } };
+    U.$('#agBanco', cont).onclick = function () {
+      if (!hayAlgo()) return;
+      if (!pago.fecha) { U.aviso('Elige la fecha de pago'); return; }
+      var faltan = X.bancoAguinaldos(emp, anioAg, conMonto(), pago.fecha, pago.glosa || ('Aguinaldo ' + anioAg));
+      if (faltan && faltan.length) U.modal('Archivo descargado, pero revisa', '<div class="alerta aviso"><span>A estas personas les falta el banco o la cuenta: <b>' + e(faltan.join(', ')) + '</b>. Complétalo en Personal y vuelve a descargar.</span></div>');
+      else U.aviso('Archivo descargado');
+    };
   };
 
   /* =========================================================

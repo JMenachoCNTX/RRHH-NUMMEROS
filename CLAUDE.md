@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 18, desde el 08/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 19, desde el 09/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -116,3 +116,12 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   RC-IVA (con sus facturas F-110) y el recordatorio de crédito fiscal / saldo a favor. Se pidió porque en noviembre 2026 se retuvo
   RC-IVA a quien tenía saldo a favor. Botones «Volver a revisar» / «Sí, …».
 - Se descartó leer capturas con OCR para horas extra (los números salían mal): usar pegar filas o subir Excel.
+
+## Aguinaldos (desde la versión 19)
+- Pantalla «Aguinaldos» (`V.aguinaldos`): solo personal **ACTIVO** al 31/12 (los retirados lo cobran en el finiquito).
+  Promedio del total ganado sep–oct–nov (de las planillas; editable a mano, se recuerda mientras la página esté abierta)
+  × tiempo del año: promedio ÷ 12 × meses + promedio ÷ 360 × días; menos de 90 días = «No corresponde». Sin descuentos.
+- Botones: «Banco Ganadero» (`X.bancoAguinaldos`, reutiliza `X.bancoGanadero` con el aguinaldo como importe, fecha y glosa
+  de la pantalla), «Excel del cálculo» (`X.aguinaldos`, con fórmulas y hoja «Por grupo»), «Planilla con firmas» (`Doc.aguinaldos`)
+  e «Informe PDF» (`Doc.informeAguinaldos`: totales, por grupo, por banco, cómo se calcula, plazos y detalle).
+- Plazos (instructivo del Ministerio, nov. 2026): pagar hasta el 20/12 (si no, doble) y planilla en la OVT hasta el 30/12.

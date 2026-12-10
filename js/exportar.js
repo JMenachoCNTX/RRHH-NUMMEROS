@@ -99,7 +99,7 @@
     }
     return { tercero: false, nombre: [U.apellidos(e), e.nombres].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim(), ci: e.ci, banco: e.banco, cuenta: e.cuenta };
   };
-  X.bancoGanadero = function (empresa, p, calc, fechaPago, glosa) {
+  X.bancoGanadero = function (empresa, p, calc, fechaPago, glosa, archivo) {
     var cab = ['NRO. DE ORDEN', 'CODIGO DE CLIENTE', 'NRO.DECUENTA', 'NOMBRE DE CLIENTE', 'DOC DE IDENTIDAD', 'IMPORTE', 'FECHA DE PAGO', 'FORMA DE PAGO',
       'MONEDA DESTINO', 'ENTIDAD DESTINO', 'SUCURSAL DESTINO', 'GLOSA', 'CODIGO UNICO', 'EMAIL NOTIFICACION', 'NRO_DOC_TERCERO', 'NOMBRE_TERCERO'];
     var estCab = { font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '00672B' } } };
@@ -135,7 +135,7 @@
     ws['!cols'] = [9, 19.6, 16, 39, 12, 10, 11, 9, 9, 9, 9, 48.4, 15.8, 40.6, 19.8, 18].map(function (w) { return { wch: w }; });
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Hoja1');
-    XLSX.writeFile(wb, X.nombreArchivoGanadero(empresa, p));
+    XLSX.writeFile(wb, archivo || X.nombreArchivoGanadero(empresa, p));
     faltan.terceros = terceros;
     return faltan;
   };
@@ -377,13 +377,77 @@
     X.excel(nombreArchivo(empresa, null, 'Historial_Sueldos', 'xlsx'), [{ nombre: 'Historial', filas: filas, anchos: [6, 11, 9, 12, 30, 22].concat(Array(14).fill(12)) }]);
   };
 
-  /* ---------- Aguinaldos ---------- */
+  /* ---------- Aguinaldos ----------
+     Excel con fórmulas (se puede revisar el cálculo en el mismo archivo):
+     Promedio = promedio de los meses con monto; Aguinaldo = promedio ÷ 12 × meses + promedio ÷ 360 × días,
+     solo si trabajó 90 días o más. Encabezado verde NUMMEROS, totales con SUMA y hoja «Por grupo». */
+  X.NOMBRES.aguinaldos = 'Planilla de Aguinaldos';
+  X.NOMBRES.aguinaldosInforme = 'Informe de Aguinaldos';
+  X.NOMBRES.aguinaldosBanco = 'Planilla Banco Ganadero Aguinaldos';
   X.aguinaldos = function (empresa, anio, filasAg) {
-    var filas = [['Nro', 'CI', 'Nombre', 'Cargo', 'Fecha ingreso', 'Septiembre', 'Octubre', 'Noviembre', 'Promedio', 'Meses', 'Días', 'Aguinaldo', 'Banco', 'Cuenta']];
+    var cab = ['Nro', 'CI', 'Nombre', 'Cargo', 'Grupo', 'Fecha ingreso', 'Septiembre', 'Octubre', 'Noviembre', 'Promedio', 'Meses', 'Días', 'Días totales', 'Aguinaldo', 'Banco', 'Cuenta'];
+    var fuente = function (b, color) { return { name: 'Century Gothic', sz: 9, bold: !!b, color: color ? { rgb: color } : undefined }; };
+    var borde = { top: { style: 'thin', color: { rgb: 'C9D6CE' } }, bottom: { style: 'thin', color: { rgb: 'C9D6CE' } } };
+    var ws = {}, R0 = 4; // fila (0 = primera) donde van los encabezados
+    var cel = function (c, r, v, s, z, f) {
+      var o = { t: f ? 'n' : (typeof v === 'number' ? 'n' : 's'), v: v === undefined || v === null ? '' : v, s: s || {} };
+      if (z) o.z = z; if (f) o.f = f;
+      ws[XLSX.utils.encode_cell({ c: c, r: r })] = o;
+    };
+    cel(0, 0, 'PLANILLA DE AGUINALDO DE NAVIDAD — GESTIÓN ' + anio, { font: { name: 'Century Gothic', sz: 13, bold: true, color: { rgb: '0B2B26' } } });
+    cel(0, 1, U.mayus(empresa.razonSocial) + ' | NIT: ' + (empresa.nit || '') + ' | Expresado en bolivianos', { font: fuente(false, '235347') });
+    cel(0, 2, 'Promedio del total ganado de septiembre, octubre y noviembre × tiempo trabajado en el año (mínimo 3 meses). Sin descuentos de Gestora ni RC-IVA.', { font: { name: 'Century Gothic', sz: 8, italic: true, color: { rgb: '557363' } } });
+    var estCab = { font: fuente(true, 'FFFFFF'), fill: { patternType: 'solid', fgColor: { rgb: '235347' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
+    cab.forEach(function (t, c) { cel(c, R0, t, JSON.parse(JSON.stringify(estCab))); });
     filasAg.forEach(function (f, i) {
-      filas.push([i + 1, String(f.emp.ci), U.nombreCompleto(f.emp), f.emp.cargo, U.fecha(f.emp.fechaIngreso)].concat(f.meses.map(r2), [f.a.promedio, f.a.meses, f.a.dias, f.a.aguinaldo, f.emp.banco || '', String(f.emp.cuenta || '')]));
+      var r = R0 + 1 + i, n = r + 1, s = function () { return { font: fuente(), border: borde }; };
+      var L = function (c) { return XLSX.utils.encode_col(c) + n; };
+      var ing = Calc.aFecha(f.emp.fechaIngreso);
+      [i + 1, String(f.emp.ci || ''), U.nombreCompleto(f.emp), f.emp.cargo || '', f.emp.grupo || ''].forEach(function (v, c) { cel(c, r, v, s()); });
+      if (ing) cel(5, r, Math.round((Date.UTC(ing.getFullYear(), ing.getMonth(), ing.getDate()) - Date.UTC(1899, 11, 30)) / 86400000), s(), 'dd/mm/yyyy');
+      else cel(5, r, '', s());
+      f.meses.forEach(function (m, j) { cel(6 + j, r, r2(m), s(), '#,##0.00'); });
+      cel(9, r, f.a.promedio, s(), '#,##0.00', 'IFERROR(AVERAGEIF(' + L(6) + ':' + L(8) + ',">0"),0)');
+      cel(10, r, f.a.meses, s(), '0');
+      cel(11, r, f.a.dias, s(), '0');
+      cel(12, r, f.a.diasTotales, s(), '0', L(10) + '*30+' + L(11));
+      var sA = s(); sA.font = fuente(true, '0B2B26');
+      cel(13, r, f.a.aguinaldo, sA, '#,##0.00', 'IF(' + L(12) + '>=90,ROUND(' + L(9) + '/12*' + L(10) + '+' + L(9) + '/360*' + L(11) + ',2),0)');
+      cel(14, r, f.emp.banco || '', s());
+      cel(15, r, String(f.emp.cuenta || ''), s());
     });
-    X.excel(nombreArchivo(empresa, { anio: anio, mes: 12 }, 'Aguinaldos', 'xlsx'), [{ nombre: 'Aguinaldos', filas: filas, anchos: [6, 12, 30, 22, 12, 12, 12, 12, 12, 7, 7, 12, 12, 18] }]);
+    var ini = R0 + 2, finF = R0 + 1 + filasAg.length, rt = finF; // fila (0-based) de totales = una después de la última
+    var estTot = { font: fuente(true, 'FFFFFF'), fill: { patternType: 'solid', fgColor: { rgb: '0B2B26' } } };
+    for (var c = 0; c < cab.length; c++) {
+      var col = XLSX.utils.encode_col(c);
+      if (c === 2) cel(c, rt, 'TOTAL AGUINALDOS (' + filasAg.length + ' personas)', JSON.parse(JSON.stringify(estTot)));
+      else if (c === 13) cel(c, rt, r2(filasAg.reduce(function (t, f) { return t + f.a.aguinaldo; }, 0)), JSON.parse(JSON.stringify(estTot)), '#,##0.00', 'SUM(' + col + ini + ':' + col + finF + ')');
+      else cel(c, rt, '', JSON.parse(JSON.stringify(estTot)));
+    }
+    ws['!ref'] = XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: cab.length - 1, r: rt } });
+    ws['!cols'] = [5, 11, 30, 22, 11, 11, 12, 12, 12, 12, 7, 6, 8, 13, 12, 16].map(function (w) { return { wch: w }; });
+    ws['!rows'] = []; ws['!rows'][R0] = { hpt: 28 };
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { c: 0, r: R0 }, e: { c: cab.length - 1, r: finF - 1 } }) };
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Aguinaldos');
+    /* Por grupo (Yango, Junkers…) */
+    var g = {}; filasAg.forEach(function (f) { var k = f.emp.grupo || 'Sin grupo'; g[k] = g[k] || { n: 0, v: 0 }; g[k].n++; g[k].v += f.a.aguinaldo; });
+    var ks = Object.keys(g).sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
+    if (ks.length > 1 || (ks.length === 1 && ks[0] !== 'Sin grupo')) {
+      var fg = [['Grupo', 'Personas', 'Aguinaldo (Bs)']];
+      ks.forEach(function (k) { fg.push([k, g[k].n, r2(g[k].v)]); });
+      fg.push(['TOTAL', filasAg.length, r2(filasAg.reduce(function (t, f) { return t + f.a.aguinaldo; }, 0))]);
+      var wg = XLSX.utils.aoa_to_sheet(fg); wg['!cols'] = [{ wch: 22 }, { wch: 10 }, { wch: 16 }];
+      for (var i2 = 1; i2 < fg.length; i2++) { var cc = wg['C' + (i2 + 1)]; if (cc) cc.z = '#,##0.00'; }
+      ['A1', 'B1', 'C1'].forEach(function (a) { wg[a].s = JSON.parse(JSON.stringify(estCab)); });
+      XLSX.utils.book_append_sheet(wb, wg, 'Por grupo');
+    }
+    XLSX.writeFile(wb, X.nombreDoc(X.NOMBRES.aguinaldos + ' ' + anio, empresa, null) + '.xlsx');
+  };
+  /* Archivo para el Banco Ganadero: mismo formato que el de sueldos, con el aguinaldo como importe */
+  X.bancoAguinaldos = function (empresa, anio, filasAg, fechaPago, glosa) {
+    var calc = { filas: filasAg.map(function (f) { return { emp: f.emp, r: { liquido: f.a.aguinaldo } }; }) };
+    return X.bancoGanadero(empresa, { anio: anio, mes: 12 }, calc, fechaPago, glosa, X.nombreDoc(X.NOMBRES.aguinaldosBanco + ' ' + anio, empresa, null) + '.xlsx');
   };
 
   /* ---------- Plantilla vacía para cargar personal ---------- */
