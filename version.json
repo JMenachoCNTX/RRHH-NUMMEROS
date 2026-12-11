@@ -1,9 +1,9 @@
 {
-  "version": "22",
+  "version": "23",
   "fecha": "11/12/2026",
   "novedades": [
-    "El sistema ahora usa todo el ancho de la pantalla.",
-    "Aguinaldos: la tabla muestra el subtotal de cada grupo (Yango, Junkers…), igual que la Planilla del mes.",
-    "Provisión 8,33 %: al elegir un grupo se ve en pantalla la provisión, el aguinaldo y la diferencia de ese grupo, y con «Todos» una fila por grupo."
+    "Filtros de fecha corregidos: la lista de fechas ahora sale en orden de calendario (de la más antigua a la más reciente).",
+    "Nuevo filtro «Entre fechas» en las columnas de fecha (por ejemplo, ingresos desde el 01/01/2026 hasta el 30/06/2026).",
+    "Aguinaldos: ya no se tapa el subtotal de un grupo con el total."
   ]
 }

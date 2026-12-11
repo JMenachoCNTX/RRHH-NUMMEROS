@@ -275,15 +275,22 @@
       }).join('') + '</div>';
       secs.forEach(function (sec, n) {
         h += '<div class="menu-col-panel" data-panel="' + n + '"' + (n ? ' hidden' : '') + '>';
-        if (sec.tipo === 'num') {
+        if (sec.tipo === 'fechas') {
+          var sf = sec.estado || {};
+          h += '<div class="menu-col-rango">Desde <input type="date" data-fdesde value="' + (sf.desde || '') + '"></div>' +
+            '<div class="menu-col-rango">Hasta <input type="date" data-fhasta value="' + (sf.hasta || '') + '"></div>';
+        } else if (sec.tipo === 'num') {
           var st = sec.estado || {};
           h += '<div class="menu-col-chips">' + [['', 'Todos'], ['pos', 'Mayor a 0'], ['cero', 'Igual a 0']].map(function (m) {
             return '<button type="button" class="chip' + ((st.modo || '') === m[0] ? ' activo' : '') + '" data-modo="' + m[0] + '">' + m[1] + '</button>';
           }).join('') + '</div>' +
             '<div class="menu-col-rango">Entre <input data-desde inputmode="decimal" placeholder="desde" value="' + (st.modo === 'rango' && st.desde !== null ? st.desde : '') + '"> y <input data-hasta inputmode="decimal" placeholder="hasta" value="' + (st.modo === 'rango' && st.hasta !== null ? st.hasta : '') + '"></div>';
         } else {
-          var vals = sec.valores.filter(function (v, i, a) { return a.indexOf(v) === i; })
-            .sort(function (a, b) { return String(a).localeCompare(String(b), 'es', { numeric: true }); });
+          var vals = sec.valores.filter(function (v, i, a) { return a.indexOf(v) === i; });
+          var sonFechas = vals.some(function (v) { return v !== ''; }) && vals.every(function (v) { return v === '' || fechaDe(v) !== null; });
+          vals.sort(sonFechas
+            ? function (a, b) { return (fechaDe(a) || 99999999) - (fechaDe(b) || 99999999); }
+            : function (a, b) { return String(a).localeCompare(String(b), 'es', { numeric: true }); });
           h += (vals.length > 6 ? '<input class="menu-col-busca" placeholder="Buscar…" autocomplete="off">' : '') +
             '<div class="menu-col-links"><button type="button" data-todos="1">Marcar todos</button><button type="button" data-todos="0">Quitar marcas</button></div>' +
             '<div class="menu-col-lista">' + vals.map(function (v) {
@@ -317,7 +324,11 @@
     };
     secs.forEach(function (sec, n) {
       var panel = U.$('[data-panel="' + n + '"]', el);
-      if (sec.tipo === 'num') {
+      if (sec.tipo === 'fechas') {
+        var fd = U.$('[data-fdesde]', panel), fh = U.$('[data-fhasta]', panel);
+        var leerF = function () { avisar(n, fd.value || fh.value ? { modo: 'fechas', desde: fd.value || null, hasta: fh.value || null } : null); };
+        fd.onchange = leerF; fh.onchange = leerF;
+      } else if (sec.tipo === 'num') {
         var desde = U.$('[data-desde]', panel), hasta = U.$('[data-hasta]', panel);
         var chips = U.$$('[data-modo]', panel);
         var marcarChip = function (modo) { chips.forEach(function (c) { c.classList.toggle('activo', c.dataset.modo === modo); }); };
@@ -402,10 +413,14 @@
       return 'texto';
     };
     var pasa = function (tr) {
-      return Object.keys(st.filtros).every(function (i) {
-        var f = st.filtros[i]; if (!f) return true;
-        var v = valorCelda(tr.cells[i]);
+      return Object.keys(st.filtros).every(function (k) {
+        var f = st.filtros[k]; if (!f) return true;
+        var v = valorCelda(tr.cells[parseInt(String(k).replace('f', ''), 10)]);
         if (f instanceof Set) return f.has(v);
+        if (f.modo === 'fechas') {
+          var fv = fechaDe(v); if (fv === null) return false;
+          return (!f.desde || fv >= +f.desde.replace(/-/g, '')) && (!f.hasta || fv <= +f.hasta.replace(/-/g, ''));
+        }
         var n = numeroDe(v) || 0;
         if (f.modo === 'pos') return n > 0;
         if (f.modo === 'cero') return n === 0;
@@ -438,7 +453,7 @@
       t._filas.forEach(function (tr) { var ok = pasa(tr); tr.hidden = !ok; if (ok) visibles++; });
       ths.forEach(function (th, i) {
         if (th._orig === undefined) return;
-        th.innerHTML = tituloCol(th._orig, st.col === i, st.desc, !!st.filtros[i]);
+        th.innerHTML = tituloCol(th._orig, st.col === i, st.desc, !!(st.filtros[i] || st.filtros['f' + i]));
       });
       var filtrado = Object.keys(st.filtros).length > 0;
       var caja = t.closest('.tabla-caja') || t, aviso = caja.previousElementSibling;
@@ -464,9 +479,12 @@
         menuColumna(th, {
           ordenes: ords,
           ordenActual: st.col === i ? (st.desc ? 'desc' : 'asc') : '',
-          secciones: [tipo === 'num'
-            ? { titulo: 'Valores', clave: i, tipo: 'num', estado: st.filtros[i] || null }
-            : { titulo: 'Valores', clave: i, tipo: 'lista', valores: valores(i), estado: st.filtros[i] || null }],
+          secciones: tipo === 'num'
+            ? [{ titulo: 'Valores', clave: i, tipo: 'num', estado: st.filtros[i] || null }]
+            : tipo === 'fecha'
+              ? [{ titulo: 'Fechas', clave: i, tipo: 'lista', valores: valores(i), estado: st.filtros[i] || null },
+                { titulo: 'Entre fechas', clave: 'f' + i, tipo: 'fechas', estado: st.filtros['f' + i] || null }]
+              : [{ titulo: 'Valores', clave: i, tipo: 'lista', valores: valores(i), estado: st.filtros[i] || null }],
           alOrdenar: function (o) { if (!o) { st.col = null; st.desc = false; } else { st.col = i; st.desc = o === 'desc'; } aplicar(); },
           alCambiar: function (c, estado) { if (estado) st.filtros[c] = estado; else delete st.filtros[c]; aplicar(); }
         });
@@ -1496,7 +1514,7 @@
       gruposProv.map(function (g) { return '<option' + (g === provGrupo ? ' selected' : '') + '>' + e(g) + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn" id="agProvXls">' + ic('excel') + 'Excel</button><button class="btn btn-primario" id="agProvPdf">' + ic('imprimir') + 'Reporte PDF</button>' +
       '<div id="agProvRes" style="flex-basis:100%"></div></div>' +
-      '<div class="tabla-caja" style="max-height:60vh"><table class="tabla"><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
+      '<div class="tabla-caja"><table class="tabla"><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
       (filas.length ? filas.map(function (f, i) {
         return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(f.emp)) + '</td><td>' + e(f.emp.grupo || '') + '</td><td>' + U.fecha(f.emp.fechaIngreso) + '</td>' +
           f.base.map(function (v, j) { return '<td class="num"><input data-m="' + j + '" value="' + (v ? Calc.r2(v) : '') + '" placeholder="0" style="width:96px"></td>'; }).join('') +
