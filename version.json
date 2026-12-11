@@ -1,9 +1,9 @@
 {
-  "version": "25",
+  "version": "26",
   "fecha": "11/12/2026",
   "novedades": [
-    "Nueva opción «Pagado en efectivo» en el detalle de cada persona de la planilla (clic en el nombre).",
-    "Quien se pagó en efectivo figura en la planilla, boletas, Ministerio, Gestora y Caja, pero no en el archivo del Banco Ganadero.",
-    "Septiembre 2026: se agregó a la persona que se pagó en efectivo y faltaba en la planilla."
+    "Las descargas respetan el filtro y el orden de la pantalla: Planilla del mes → Generar archivos (banco, Excel, PDF, Ministerio, Gestora…), Aguinaldos y Personal.",
+    "En Generar archivos, si la planilla tiene un filtro puesto, aparece un aviso con cuántas personas salen y un botón para quitarlo.",
+    "En Aguinaldos, el subtotal y el total de abajo también siguen el filtro."
   ]
 }

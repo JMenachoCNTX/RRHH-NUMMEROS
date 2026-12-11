@@ -452,6 +452,7 @@
       var visibles = 0;
       t._filas.forEach(function (tr) { var ok = pasa(tr); tr.hidden = !ok; if (ok) visibles++; });
       totalesTabla(t);
+      t.dispatchEvent(new CustomEvent('tabla-filtrada'));
       ths.forEach(function (th, i) {
         if (th._orig === undefined) return;
         th.innerHTML = tituloCol(th._orig, st.col === i, st.desc, !!(st.filtros[i] || st.filtros['f' + i]));
@@ -461,7 +462,7 @@
       if (!(aviso && aviso.classList.contains('aviso-filtro'))) aviso = null;
       if (filtrado) {
         if (!aviso) { aviso = document.createElement('div'); aviso.className = 'aviso-filtro'; caja.parentNode.insertBefore(aviso, caja); }
-        aviso.innerHTML = 'Filtro activo: se ven <b>' + visibles + ' de ' + t._filas.length + '</b> filas' + (t.tFoot && !t.tFoot._gen ? ' (los totales son de todas las filas)' : '') +
+        aviso.innerHTML = 'Filtro activo: se ven <b>' + visibles + ' de ' + t._filas.length + '</b> filas' + (t.dataset.filtroTotal !== undefined ? ' (los totales y las descargas siguen este filtro y orden)' : t.tFoot && !t.tFoot._gen ? ' (los totales son de todas las filas)' : '') +
           '. <button type="button">Quitar filtros</button>';
         aviso.querySelector('button').onclick = function () { st.filtros = {}; aplicar(); };
       } else if (aviso) aviso.parentNode.removeChild(aviso);
@@ -579,6 +580,7 @@
             tituloCol(c[1], act, /desc$/.test(filtroPers.orden), !!filtroPers.col[c[0]]) + '</th>';
         }).join('') + '</tr></thead><tbody id="tbPers"></tbody></table></div>';
       cont.innerHTML = h;
+      var listaPers = todos;
       var pintar = function () {
         var t = U.sinAcentos(filtroPers.texto.toLowerCase());
         var lista = todos.filter(function (k) {
@@ -587,6 +589,7 @@
           if (!t) return true;
           return U.sinAcentos((U.nombreCompleto(k) + ' ' + k.ci + ' ' + (k.cargo || '') + ' ' + (k.grupo || '')).toLowerCase()).indexOf(t) >= 0;
         }).sort(compararPor(filtroPers.orden));
+        listaPers = lista;
         var verTodos = filtroPers.estado === '';
         U.$('#tbPers', cont).innerHTML = lista.map(function (k) {
           var falta = !k.cuenta || !k.cua || !k.fechaNac;
@@ -626,7 +629,7 @@
         };
       });
       U.$('#btnImportar', cont).onclick = importarPersonal;
-      U.$('#btnExpPers', cont).onclick = function () { X.personal(emp, todos); };
+      U.$('#btnExpPers', cont).onclick = function () { X.personal(emp, listaPers); U.aviso('Excel con ' + listaPers.length + ' persona(s), en el orden de la pantalla'); };
     }
     U.$('#btnNuevo', cont).onclick = function () { formEmpleado({ estado: 'ACTIVO', nacionalidad: 'BOLIVIANA' }); };
   };
@@ -1358,9 +1361,17 @@
     }
     var p = (idPlanilla && D.planilla(idPlanilla)) || planillas[0];
     var calc = D.calcularPlanilla(p);
+    /* Con filtro en la Planilla del mes, TODOS los archivos (banco, Excel, PDF, Ministerio, Gestora…) salen solo con esas personas */
+    var filtrosG = filtrosPl[p.id] || {}, totalPersonas = calc.filas.length;
+    if (Object.keys(filtrosG).length) {
+      var filG = calc.filas.filter(function (x) { return pasaFiltroPl(x, filtrosG); });
+      calc = Object.assign({}, calc, { filas: filG, totales: Calc.totalizar(filG.map(function (x) { return x.r; })) });
+    }
     var h = '<section class="portada" style="background-image:url(assets/fotos/reunion-sala.jpg);min-height:200px"><div class="txt"><span class="kicker">Generar archivos</span><h1 style="font-size:clamp(30px,3.6vw,44px)">' + nombrePeriodo(p) + '</h1>' +
       '<p>' + calc.filas.length + ' persona(s) · Líquido pagable Bs ' + bs(calc.totales.liquido) + '</p><div class="acciones"><select id="selPl" style="max-width:240px">' +
       planillas.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.id ? ' selected' : '') + '>' + nombrePeriodo(x) + (x.estado === 'cerrada' ? ' · cerrada' : ' · borrador') + '</option>'; }).join('') + '</select></div></div></section>';
+    if (calc.filas.length !== totalPersonas || Object.keys(filtrosG).length) h += '<div class="alerta aviso seccion" style="margin-top:16px"><span><b>Filtro activo de la planilla:</b> los archivos salen solo con <b>' + calc.filas.length + ' de ' + totalPersonas +
+      '</b> personas (Líquido Bs ' + bs(calc.totales.liquido) + '). </span><button class="btn btn-sm" id="genQuitarFiltro">Quitar filtro y usar todas</button></div>';
     if (p.estado !== 'cerrada') h += '<div class="alerta aviso seccion" style="margin-top:16px"><span><b>Esta planilla está en borrador.</b> Puedes generar los archivos, pero lo recomendable es cerrarla primero para que los montos no cambien.</span></div>';
 
     var tarjeta = function (icono, titulo, texto, botones) {
@@ -1401,6 +1412,7 @@
       '</div></div>';
     cont.innerHTML = h;
     U.$('#selPl', cont).onchange = function (ev) { location.hash = '#/generar/' + ev.target.value; };
+    var bqg = U.$('#genQuitarFiltro', cont); if (bqg) bqg.onclick = function () { filtrosPl[p.id] = {}; V.generar(cont, p.id); };
     var txtMsj = function () { return U.$('#txtMsj', cont).value; };
     U.$('#msjCopiar', cont).onclick = function () {
       var t = txtMsj();
@@ -1522,9 +1534,16 @@
     var suma = function () { return filas.reduce(function (s, f) { return s + f.a.aguinaldo; }, 0); };
     var conDerecho = function () { return filas.filter(function (f) { return f.a.aguinaldo > 0; }).length; };
     /* Pie: subtotal por grupo (si hay grupos) y total, igual que en Planilla del mes */
-    var pieAg = function () {
-      var g = {}, nombres = [];
-      filas.forEach(function (f) { var n = String(f.emp.grupo || '').trim() || 'Sin grupo'; if (!g[n]) { g[n] = { n: 0, t: 0, p: 0 }; nombres.push(n); } g[n].p++; if (f.a.aguinaldo > 0) g[n].n++; g[n].t += f.a.aguinaldo; });
+    /* Filas en el orden y con el filtro de la pantalla (las descargas y el pie salen así) */
+    var enPantalla = function (todasLasFilas) {
+      var t = U.$('#tAg', cont); if (!t || todasLasFilas) return filas;
+      return U.$$('tbody tr[data-i]', t).filter(function (tr) { return !tr.hidden; }).map(function (tr) { return filas[+tr.dataset.i]; });
+    };
+    var pieAg = function (inicial) {
+      var g = {}, nombres = [], vis = enPantalla(inicial);
+      var suma = function () { return vis.reduce(function (s, f) { return s + f.a.aguinaldo; }, 0); };
+      var conDerecho = function () { return vis.filter(function (f) { return f.a.aguinaldo > 0; }).length; };
+      vis.forEach(function (f) { var n = String(f.emp.grupo || '').trim() || 'Sin grupo'; if (!g[n]) { g[n] = { n: 0, t: 0, p: 0 }; nombres.push(n); } g[n].p++; if (f.a.aguinaldo > 0) g[n].n++; g[n].t += f.a.aguinaldo; });
       nombres.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
       var h = nombres.length > 1 || (nombres.length === 1 && nombres[0] !== 'Sin grupo') ? nombres.map(function (n) {
         return '<tr class="subtotal"><td class="fija" colspan="9">Subtotal ' + e(n) + ' · ' + g[n].n + (g[n].n === 1 ? ' persona' : ' personas') + '</td><td class="num destacado">' + bs(g[n].t) + '</td></tr>';
@@ -1558,15 +1577,16 @@
       gruposProv.map(function (g) { return '<option' + (g === provGrupo ? ' selected' : '') + '>' + e(g) + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn" id="agProvXls">' + ic('excel') + 'Excel</button><button class="btn btn-primario" id="agProvPdf">' + ic('imprimir') + 'Reporte PDF</button>' +
       '<div id="agProvRes" style="flex-basis:100%"></div></div>' +
-      '<div class="tabla-caja"><table class="tabla"><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
+      '<div class="tabla-caja"><table class="tabla" id="tAg" data-filtro-total><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
       (filas.length ? filas.map(function (f, i) {
         return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(f.emp)) + '</td><td>' + e(f.emp.grupo || '') + '</td><td>' + U.fecha(f.emp.fechaIngreso) + '</td>' +
           f.base.map(function (v, j) { return '<td class="num"><input data-m="' + j + '" value="' + (v ? Calc.r2(v) : '') + '" placeholder="0" style="width:96px"></td>'; }).join('') +
           '<td class="num" data-o="p">' + bs(f.a.promedio) + '</td><td class="num" data-o="m">' + f.a.meses + '</td><td class="num" data-o="d">' + f.a.dias + '</td><td class="num destacado" data-o="a">' + celdaAg(f) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="suave">No hay personal activo en esta empresa.</td></tr>') +
-      '</tbody><tfoot id="agPie">' + pieAg() + '</tfoot></table></div>';
+      '</tbody><tfoot id="agPie">' + pieAg(true) + '</tfoot></table></div>';
     cont.innerHTML = h;
     U.$('#anioAg', cont).onchange = function (ev) { anioAg = +ev.target.value; V.aguinaldos(cont); };
+    U.$('#tAg', cont).addEventListener('tabla-filtrada', function () { U.$('#agPie', cont).innerHTML = pieAg(); });
     U.$('#agFecha', cont).onchange = function (ev) { pago.fecha = ev.target.value; };
     U.$('#agGlosa', cont).onchange = function (ev) { pago.glosa = ev.target.value; };
     U.$$('tbody input', cont).forEach(function (inp) {
@@ -1581,7 +1601,7 @@
       };
     });
     /* Para los documentos: «meses» son los montos usados en el cálculo */
-    var todas = function () { return filas.map(function (f) { return { emp: f.emp, meses: f.base, a: f.a, manual: f.manual }; }); };
+    var todas = function () { return enPantalla().map(function (f) { return { emp: f.emp, meses: f.base, a: f.a, manual: f.manual }; }); };
     var conMonto = function () { return todas().filter(function (f) { return f.a.aguinaldo > 0; }); };
     var hayAlgo = function () { if (conMonto().length) return true; U.aviso('No hay aguinaldos para pagar'); return false; };
     U.$('#agPdf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.aguinaldos(emp, anioAg, conMonto()), true, X.nombreDoc(X.NOMBRES.aguinaldos + ' ' + anioAg, emp, null)); };
