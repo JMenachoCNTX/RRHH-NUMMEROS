@@ -78,7 +78,7 @@ img { max-width: 100%; display: block; }
 .selector-empresa { display: flex; align-items: center; gap: 8px; }
 .selector-empresa select { max-width: 240px; }
 .barra .btn-menu { display: inline-flex; }
-.contenido { padding: clamp(16px, 3vw, 32px); max-width: 1320px; width: 100%; }
+.contenido { padding: clamp(16px, 3vw, 32px); width: 100%; } /* sin ancho máximo: usa toda la pantalla (versión 22) */
 
 /* ---------- Componentes ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: 600 15px var(--display); padding: 9px 14px; border-radius: var(--r-md); cursor: pointer; text-decoration: none; white-space: nowrap; line-height: 1.1; }

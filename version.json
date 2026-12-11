@@ -1,9 +1,9 @@
 {
-  "version": "21",
+  "version": "22",
   "fecha": "11/12/2026",
   "novedades": [
-    "Ahora todas las tablas del sistema se pueden ordenar (A → Z, Z → A, menor a mayor) y filtrar haciendo clic en el título de la columna.",
-    "Funciona también en Aguinaldos, Historial, Inicio y en las ventanas de revisión.",
-    "Cuando hay un filtro activo, arriba de la tabla se ve cuántas filas se muestran y un botón para quitarlo."
+    "El sistema ahora usa todo el ancho de la pantalla.",
+    "Aguinaldos: la tabla muestra el subtotal de cada grupo (Yango, Junkers…), igual que la Planilla del mes.",
+    "Provisión 8,33 %: al elegir un grupo se ve en pantalla la provisión, el aguinaldo y la diferencia de ese grupo, y con «Todos» una fila por grupo."
   ]
 }

@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 21, desde el 11/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 22, desde el 11/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -134,4 +134,8 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   y el aguinaldo que corresponde. Retirados: promedio de los 3 meses anteriores al retiro (si se retiró el último día del mes, ese mes cuenta)
   y tiempo del año hasta el retiro; se paga con 3 meses o más de servicio continuo aunque vengan del año anterior. Se asume ya pagado en el finiquito
   (el cliente lo envió aparte), por eso su provisión queda como sobrante. `Doc.resumenProvision`, `Doc.provisionAguinaldos`, `X.provisionAguinaldos`.
-  Diciembre sin planilla: provisión estimada con el ganado de noviembre de los activos. Verificado con el finiquito real (3.780 × 8/12 = 2.520).
+  Diciembre sin planilla: provisión estimada con el ganado de noviembre de los activos.
+- Versión 22: la tabla de Aguinaldos tiene subtotal por grupo en el pie (`pieAg`). En la tarjeta de provisión, el selector de grupo
+  (`provGrupo`, incluye «Sin grupo») muestra en pantalla activos / retirados / total y, con «Todos», una fila por grupo.
+  Las planillas cerradas antes de noviembre 2026 no guardaron grupo: los retirados quedan en «Sin grupo» hasta que se les escriba el grupo en Personal.
+- `.contenido` sin ancho máximo (usa toda la pantalla) desde la versión 22. Verificado con el finiquito real (3.780 × 8/12 = 2.520).
