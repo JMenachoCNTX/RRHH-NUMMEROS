@@ -104,11 +104,15 @@
       'MONEDA DESTINO', 'ENTIDAD DESTINO', 'SUCURSAL DESTINO', 'GLOSA', 'CODIGO UNICO', 'EMAIL NOTIFICACION', 'NRO_DOC_TERCERO', 'NOMBRE_TERCERO'];
     var estCab = { font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '00672B' } } };
     var estDato = function () { return { font: { name: 'Century Gothic', sz: 9 } }; }; // un objeto nuevo por celda
-    var ws = {}, faltan = [], terceros = [], fila = 0;
+    var ws = {}, faltan = [], terceros = [], efectivo = [], fila = 0;
     var poner = function (c, r, celda) { ws[XLSX.utils.encode_cell({ c: c, r: r })] = celda; };
     cab.forEach(function (t, c) { poner(c, 0, { t: 's', v: t, s: JSON.parse(JSON.stringify(estCab)) }); });
     var fecha = serialExcel(fechaPago);
-    calc.filas.filter(function (x) { return x.r.liquido > 0; }).forEach(function (x) {
+    calc.filas.filter(function (x) {
+      /* Pagado en efectivo (fila.pagoEfectivo): figura en planilla, boletas, Ministerio, Gestora y Caja, pero no en el banco */
+      if (x.r.liquido > 0 && x.fila && x.fila.pagoEfectivo) { efectivo.push(U.nombreCompleto(x.emp) + ' (Bs ' + U.bs(x.r.liquido) + ')'); return false; }
+      return x.r.liquido > 0;
+    }).forEach(function (x) {
       var e = x.emp;
       /* Pago a un tercero autorizado (con carta de respaldo): SOLO cambia los datos de este archivo del banco */
       var pago = X.destinoPago(e);
@@ -136,7 +140,7 @@
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Hoja1');
     XLSX.writeFile(wb, archivo || X.nombreArchivoGanadero(empresa, p));
-    faltan.terceros = terceros;
+    faltan.terceros = terceros; faltan.efectivo = efectivo;
     return faltan;
   };
 

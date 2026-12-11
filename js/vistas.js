@@ -899,7 +899,7 @@
         var conValor = esHoras ? Calc.horas(v) : Calc.num(v);
         return '<input class="' + (cls || '') + '" data-i="' + i + '" data-c="' + campoN + '" value="' + (conValor ? e(String(v)) : '') + '" placeholder="0"' + (esHoras ? ' title="' + (campoN === 'horasExtra' ? 'Horas extra' : 'Horas extra nocturnas (hechas entre 20:00 y 06:00)') + '. Con minutos escribe 15:20 (15 horas y 20 minutos)"' : ' inputmode="decimal"') + ' aria-label="' + campoN + '"' + (cerrada ? ' disabled' : '') + '>';
       };
-      h += '<tr data-i="' + i + '"' + (pasaFiltroPl(x, filtros) ? '' : ' hidden') + '><td class="nombre fija"><a href="#" data-det="' + i + '">' + e(nombreSegunOrden(k, p.orden)) + '</a><div class="suave peq" style="font-weight:400">' + e(k.cargo || '') + (x.grupo ? ' <span class="etiqueta etiqueta-grupo">' + e(x.grupo) + '</span>' : '') + '</div></td>' +
+      h += '<tr data-i="' + i + '"' + (pasaFiltroPl(x, filtros) ? '' : ' hidden') + '><td class="nombre fija"><a href="#" data-det="' + i + '">' + e(nombreSegunOrden(k, p.orden)) + '</a><div class="suave peq" style="font-weight:400">' + e(k.cargo || '') + (x.grupo ? ' <span class="etiqueta etiqueta-grupo">' + e(x.grupo) + '</span>' : '') + (f.pagoEfectivo ? ' <span class="etiqueta" title="Se pagó en efectivo: no va en el archivo del banco">Efectivo</span>' : '') + '</div></td>' +
         '<td class="num">' + bs(r.basico) + '</td><td class="num">' + inp('dias', 'dias') + '</td><td class="num" data-o="salarioGanado">' + bs(r.salarioGanado) + '</td>' +
         '<td class="num">' + inp('horasExtra', 'dias') + '</td><td class="num" data-o="montoHorasExtra">' + bs(r.montoHorasExtra) + '</td>' +
         '<td class="num">' + inp('horasNocturnas', 'dias') + '</td><td class="num" data-o="montoNocturno">' + bs(r.montoNocturno) + '</td>' +
@@ -1118,10 +1118,17 @@
       '<div class="tarjeta" style="padding:14px"><h4 class="kicker" style="margin-bottom:8px">Costo para la empresa</h4><div class="detalle-calc">' +
       l('Caja de salud ' + cfg.cajaSalud + '%', bs(r.cajaSalud)) + l('Gestora patronal ' + cfg.gestoraPatronal + '%', bs(r.gestoraPatronal)) +
       l('Previsión indemnización ' + cfg.provIndemnizacion + '%', bs(r.provIndemnizacion)) + l('Previsión aguinaldo ' + cfg.provAguinaldo + '%', bs(r.provAguinaldo)) +
-      l('COSTO TOTAL', bs(r.totalGanado + r.cajaSalud + r.gestoraPatronal + r.provIndemnizacion + r.provAguinaldo), true) + '</div></div>';
+      l('COSTO TOTAL', bs(r.totalGanado + r.cajaSalud + r.gestoraPatronal + r.provIndemnizacion + r.provAguinaldo), true) + '</div></div>' +
+      '<label class="campo" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="pagoEfe"' + (x.fila.pagoEfectivo ? ' checked' : '') + (p.estado === 'cerrada' ? ' disabled' : '') +
+      ' style="width:auto"> Pagado en efectivo <span class="suave">(no va en el archivo del Banco Ganadero; sí en planilla, boletas, Ministerio, Gestora y Caja)</span></label>';
     var md = U.modal(U.nombreCompleto(x.emp) + ' · ' + nombrePeriodo(p), html, [
       { texto: 'Boleta de pago', clase: 'btn', accion: function () { Doc.imprimir(Doc.boletas(D.empresa(p.empresaId), p, c, [x.fila.empleadoId]), false, 'Boleta de Pago - ' + Calc.MESES[p.mes - 1] + ' ' + p.anio + ' - ' + U.nombreCompleto(x.emp)); } },
       { texto: 'Cerrar', clase: 'btn btn-primario' }], { ancho: true });
+    var casEfe = U.$('#pagoEfe', md.el);
+    if (casEfe) casEfe.onchange = function () {
+      if (casEfe.checked) x.fila.pagoEfectivo = true; else delete x.fila.pagoEfectivo;
+      D.guardarPlanilla(p); App.refrescar(); U.aviso(casEfe.checked ? 'Marcado como pagado en efectivo' : 'Se pagará por banco');
+    };
     var campoSaldo = U.$('#saldoRcMan', md.el);
     if (campoSaldo) campoSaldo.onchange = function () {
       var v = campoSaldo.value.trim();
@@ -1466,7 +1473,9 @@
         var c = xl(function () { return X.bancoGanadero(emp, p, calc, fecha, glosa); });
         var ter = (c.resultado && c.resultado.terceros) || [];
         var avisoT = ter.length ? 'Pago a tercero autorizado (con carta de respaldo): <b>' + e(ter.join(' · ')) + '</b>. Solo este archivo del banco lleva los datos del tercero.' : '';
-        return { titulo: c.nombre.replace(/\.xlsx$/, ''), vistas: [{ libro: c.wb, aviso: [faltanTxt(c.resultado, 'el banco o la cuenta'), avisoT].filter(Boolean).join('<br>') }], acciones: [accExcel('ganadero')] };
+        var efe = (c.resultado && c.resultado.efectivo) || [];
+        var avisoE = efe.length ? 'Pagado en efectivo (no va en este archivo): <b>' + e(efe.join(' · ')) + '</b>.' : '';
+        return { titulo: c.nombre.replace(/\.xlsx$/, ''), vistas: [{ libro: c.wb, aviso: [faltanTxt(c.resultado, 'el banco o la cuenta'), avisoT, avisoE].filter(Boolean).join('<br>') }], acciones: [accExcel('ganadero')] };
       },
       min: function () { var c = xl(function () { X.ministerio(emp, p, calc); }); return { titulo: 'Ministerio de Trabajo' + per, vistas: [{ libro: c.wb }], acciones: [{ texto: 'Descargar CSV (OVT)', icono: 'generar', primario: true, fn: acciones.minCsv }, accExcel('min', 'Excel')] }; },
       gestora: function () {

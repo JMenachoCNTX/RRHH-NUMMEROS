@@ -1,9 +1,9 @@
 {
-  "version": "24",
+  "version": "25",
   "fecha": "11/12/2026",
   "novedades": [
-    "Todas las tablas numeran sus filas (1, 2, 3…). Al filtrar u ordenar, la numeración se rehace sola.",
-    "Las tablas que no tenían totales ahora tienen una fila TOTAL abajo con la cantidad de filas y la suma de los montos (por ejemplo, el sueldo básico en Personal).",
-    "Los totales cuentan solo lo que se ve con el filtro puesto."
+    "Nueva opción «Pagado en efectivo» en el detalle de cada persona de la planilla (clic en el nombre).",
+    "Quien se pagó en efectivo figura en la planilla, boletas, Ministerio, Gestora y Caja, pero no en el archivo del Banco Ganadero.",
+    "Septiembre 2026: se agregó a la persona que se pagó en efectivo y faltaba en la planilla."
   ]
 }

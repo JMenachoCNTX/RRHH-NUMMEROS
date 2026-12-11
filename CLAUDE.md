@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 24, desde el 11/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 25, desde el 11/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -88,6 +88,9 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Sueldos solo por **Banco Ganadero** (Excel; cuenta y C.I. sin guiones, espacios ni puntos).
 - El BMSC se quitó a pedido de Jhonny: no volver a agregarlo como banco de pago (sigue en la lista de bancos de los trabajadores, ACH).
 - Pago a tercero autorizado: solo cambia los datos del Excel del Banco Ganadero; el resto usa los datos del trabajador.
+- **Pagado en efectivo** (versión 25): `fila.pagoEfectivo` (casilla en el detalle de la fila, solo en borrador). Va en planilla, boletas,
+  Ministerio, Gestora y Caja, pero `X.bancoGanadero` lo deja fuera y avisa. Caso real: un trabajador de septiembre 2026 (7 días, agregado
+  el 11/12/2026 a la planilla cerrada importada, con `montosFijos`; respaldo previo en `Proyectos/respaldos-rrhh/`, fuera del repo).
 
 ## Marca y documentos
 - Menú con marca NUMMEROS y CONTAX abajo como servicio; el logo del cliente solo en documentos.
