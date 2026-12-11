@@ -671,3 +671,13 @@ body.sin-sesion .app { visibility: hidden; }
 /* Aviso de filtro en tablas (ordenar y filtrar en todas las tablas, versión 21) */
 .aviso-filtro { font-size: 13px; color: var(--texto-suave); margin: 0 0 6px; }
 .aviso-filtro button { background: none; border: 0; padding: 0; color: var(--acento); font: inherit; cursor: pointer; text-decoration: underline; }
+
+/* Numeración de filas en todas las tablas (versión 24): contador CSS, solo filas visibles */
+.tabla tbody { counter-reset: fila; }
+.tabla tbody tr:not(:has(> td[colspan])) { counter-increment: fila; }
+.tabla tbody tr:not(:has(> td[colspan])) > td:first-child::before {
+  content: counter(fila); display: inline-block; min-width: 2.2em; margin-right: 8px; padding-right: 6px;
+  border-right: 1px solid var(--borde); color: var(--texto-suave); font: 500 12px var(--display); text-align: right; vertical-align: middle;
+}
+.tabla[data-sin-numero] tbody tr > td:first-child::before { content: none; }
+.tabla tfoot.pie-gen td { font-size: 13px; }

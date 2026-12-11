@@ -451,6 +451,7 @@
       setTimeout(function () { t._moviendo = false; }, 0);
       var visibles = 0;
       t._filas.forEach(function (tr) { var ok = pasa(tr); tr.hidden = !ok; if (ok) visibles++; });
+      totalesTabla(t);
       ths.forEach(function (th, i) {
         if (th._orig === undefined) return;
         th.innerHTML = tituloCol(th._orig, st.col === i, st.desc, !!(st.filtros[i] || st.filtros['f' + i]));
@@ -460,7 +461,7 @@
       if (!(aviso && aviso.classList.contains('aviso-filtro'))) aviso = null;
       if (filtrado) {
         if (!aviso) { aviso = document.createElement('div'); aviso.className = 'aviso-filtro'; caja.parentNode.insertBefore(aviso, caja); }
-        aviso.innerHTML = 'Filtro activo: se ven <b>' + visibles + ' de ' + t._filas.length + '</b> filas' + (t.tFoot ? ' (los totales son de todas las filas)' : '') +
+        aviso.innerHTML = 'Filtro activo: se ven <b>' + visibles + ' de ' + t._filas.length + '</b> filas' + (t.tFoot && !t.tFoot._gen ? ' (los totales son de todas las filas)' : '') +
           '. <button type="button">Quitar filtros</button>';
         aviso.querySelector('button').onclick = function () { st.filtros = {}; aplicar(); };
       } else if (aviso) aviso.parentNode.removeChild(aviso);
@@ -499,10 +500,44 @@
     }).observe(tb, { childList: true });
     if (st.col !== null || Object.keys(st.filtros).length) aplicar();
   }
+  /* ---------- Totales en TODAS las tablas (versión 24) ----------
+     La numeración de filas es solo CSS (contador en la primera celda, ver .tabla tbody en estilos.css): cuenta solo las filas
+     visibles, así que se renumera sola al filtrar u ordenar. Las tablas sin pie reciben aquí una fila TOTAL fija abajo con la
+     cantidad de filas visibles y la suma de las columnas de montos (títulos con clase num o valores tipo 4.815,03).
+     CI, cuentas y CUA no se suman (no tienen decimales). Las tablas con pie propio (planilla, aguinaldos…) no se tocan. */
+  function totalesTabla(t) {
+    if (t.dataset.sinTotal !== undefined || !t.tHead || !t.tBodies[0]) return;
+    if (t.tFoot && !t.tFoot._gen) return;
+    var cab = t.tHead.rows[t.tHead.rows.length - 1]; if (!cab) return;
+    var ths = Array.prototype.slice.call(cab.cells);
+    if (ths.some(function (th) { return th.colSpan > 1; })) return;
+    var tb = t.tBodies[0];
+    if (!t._obsTot) {
+      t._obsTot = new MutationObserver(function () { totalesTabla(t); });
+      t._obsTot.observe(tb, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
+    }
+    var filas = Array.prototype.slice.call(tb.rows).filter(function (tr) {
+      return tr.cells.length === ths.length && !tr.hidden && tr.style.display !== 'none';
+    });
+    var dinero = /^-?(Bs\.?\s*)?-?\d{1,3}(\.\d{3})*,\d{2}$/;
+    var sumar = ths.map(function (th, i) {
+      if (i === 0) return false;
+      var vs = filas.map(function (tr) { return valorCelda(tr.cells[i]); }).filter(function (v) { return v !== '' && v !== '—' && v !== '-'; });
+      return vs.length > 0 && vs.every(function (v) { return dinero.test(v); });
+    });
+    var celdas = ths.map(function (th, i) {
+      var cls = [th.classList.contains('fija') ? 'fija' : '', sumar[i] ? 'num' : ''].join(' ').trim();
+      var v = i === 0 ? 'TOTAL · ' + filas.length : sumar[i] ? bs(Calc.r2(filas.reduce(function (sm, tr) { return sm + (numeroDe(valorCelda(tr.cells[i])) || 0); }, 0))) : '';
+      return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>';
+    }).join('');
+    var html = filas.length ? '<tr>' + celdas + '</tr>' : '';
+    if (!t.tFoot) { if (!html) return; var tf = t.createTFoot(); tf._gen = true; tf.className = 'pie-gen'; }
+    if (t.tFoot._html !== html) { t.tFoot._html = html; t.tFoot.innerHTML = html; }
+  }
   var tablasPend = false;
   new MutationObserver(function () {
     if (tablasPend) return; tablasPend = true;
-    requestAnimationFrame(function () { tablasPend = false; U.$$('table.tabla').forEach(tablaFiltrable); });
+    requestAnimationFrame(function () { tablasPend = false; U.$$('table.tabla').forEach(function (t) { tablaFiltrable(t); totalesTabla(t); }); });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   var filtroPers = { texto: '', estado: 'ACTIVO', orden: 'nombre-asc', col: {} };
@@ -1551,7 +1586,7 @@
           '</td><td class="num">' + (ag === '' ? '' : '<b style="color:' + (prov - ag < -0.005 ? 'var(--error)' : 'inherit') + '">' + bs(Calc.r2(prov - ag)) + '</b>') + '</td></tr>';
       };
       var hasta = R.ultimoMes ? ' (enero a ' + MES[R.ultimoMes - 1].toLowerCase() + ')' : '';
-      var t = '<div class="tabla-caja" style="margin-top:10px"><table class="tabla" data-sin-filtro><thead><tr><th>' + (g ? 'Grupo ' + e(g) : 'Todos los grupos') + '</th><th class="num">Personas</th><th class="num">Provisión' + hasta + '</th><th class="num">Aguinaldo</th><th class="num">Diferencia</th></tr></thead><tbody>' +
+      var t = '<div class="tabla-caja" style="margin-top:10px"><table class="tabla" data-sin-filtro data-sin-numero><thead><tr><th>' + (g ? 'Grupo ' + e(g) : 'Todos los grupos') + '</th><th class="num">Personas</th><th class="num">Provisión' + hasta + '</th><th class="num">Aguinaldo</th><th class="num">Diferencia</th></tr></thead><tbody>' +
         fila('Activos (se paga en diciembre)', R.activos.length, R.provAct, R.agAct) +
         (R.dicEstimado ? fila('<span class="suave">+ Provisión de diciembre estimada (activos)</span>', '', R.dicEstimado, '') : '') +
         fila('Retirados (ya pagado en el finiquito)', R.retirados.length, R.provRet, R.agRet) +
@@ -1559,7 +1594,7 @@
         '</td><td class="num">' + bs(Calc.r2(R.provTotal + R.dicEstimado - R.agAct - R.agRet)) + '</td></tr></tfoot></table></div>';
       /* Con «Todos»: una fila por grupo, como los subtotales de Planilla del mes */
       if (!g && gruposProv.length > 1) {
-        t += '<div class="tabla-caja" style="margin-top:10px"><table class="tabla" data-sin-filtro><thead><tr><th>Por grupo</th><th class="num">Personas</th><th class="num">Provisión' + hasta + '</th><th class="num">Aguinaldo</th><th class="num">Diferencia</th></tr></thead><tbody>' +
+        t += '<div class="tabla-caja" style="margin-top:10px"><table class="tabla" data-sin-filtro data-sin-numero><thead><tr><th>Por grupo</th><th class="num">Personas</th><th class="num">Provisión' + hasta + '</th><th class="num">Aguinaldo</th><th class="num">Diferencia</th></tr></thead><tbody>' +
           gruposProv.map(function (gr) {
             var Q = Doc.resumenProvision(provCache, gr);
             return fila(e(gr) + ' <span class="suave">· ' + Q.activos.length + ' activos, ' + Q.retirados.length + ' retirados</span>', Q.personas.length, Calc.r2(Q.provTotal + Q.dicEstimado), Calc.r2(Q.agAct + Q.agRet));

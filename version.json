@@ -1,9 +1,9 @@
 {
-  "version": "23",
+  "version": "24",
   "fecha": "11/12/2026",
   "novedades": [
-    "Filtros de fecha corregidos: la lista de fechas ahora sale en orden de calendario (de la más antigua a la más reciente).",
-    "Nuevo filtro «Entre fechas» en las columnas de fecha (por ejemplo, ingresos desde el 01/01/2026 hasta el 30/06/2026).",
-    "Aguinaldos: ya no se tapa el subtotal de un grupo con el total."
+    "Todas las tablas numeran sus filas (1, 2, 3…). Al filtrar u ordenar, la numeración se rehace sola.",
+    "Las tablas que no tenían totales ahora tienen una fila TOTAL abajo con la cantidad de filas y la suma de los montos (por ejemplo, el sueldo básico en Personal).",
+    "Los totales cuentan solo lo que se ve con el filtro puesto."
   ]
 }
