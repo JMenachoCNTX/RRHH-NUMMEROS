@@ -667,3 +667,7 @@ body.sin-sesion .app { visibility: hidden; }
 .tabla th .suave, .tabla th span[title] { color: inherit; }
 
 .dn-t tr.dn-subt td { font-weight: 700; background: #EEF5F0; border-top: 1pt solid var(--dn-sep); }
+
+/* Aviso de filtro en tablas (ordenar y filtrar en todas las tablas, versión 21) */
+.aviso-filtro { font-size: 13px; color: var(--texto-suave); margin: 0 0 6px; }
+.aviso-filtro button { background: none; border: 0; padding: 0; color: var(--acento); font: inherit; cursor: pointer; text-decoration: underline; }

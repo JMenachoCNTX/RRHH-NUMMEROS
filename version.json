@@ -1,9 +1,9 @@
 {
-  "version": "20",
-  "fecha": "09/12/2026",
+  "version": "21",
+  "fecha": "11/12/2026",
   "novedades": [
-    "Aguinaldos: nuevo reporte «Provisión 8,33 % vs. aguinaldo» en PDF y Excel, con todas las personas del año (activas y retiradas).",
-    "Muestra la provisión de cada mes y de cada persona, el aguinaldo que corresponde y si la provisión alcanza.",
-    "Se puede sacar por grupo (por ejemplo, solo Yango)."
+    "Ahora todas las tablas del sistema se pueden ordenar (A → Z, Z → A, menor a mayor) y filtrar haciendo clic en el título de la columna.",
+    "Funciona también en Aguinaldos, Historial, Inicio y en las ventanas de revisión.",
+    "Cuando hay un filtro activo, arriba de la tabla se ve cuántas filas se muestran y un botón para quitarlo."
   ]
 }

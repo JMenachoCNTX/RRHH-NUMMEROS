@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 20, desde el 09/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 21, desde el 11/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -115,6 +115,10 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Antes de **Generar archivos** (botón de la planilla) y de **Cerrar planilla** se muestra `htmlRevision(p)`: totales, quién paga
   RC-IVA (con sus facturas F-110) y el recordatorio de crédito fiscal / saldo a favor. Se pidió porque en noviembre 2026 se retuvo
   RC-IVA a quien tenía saldo a favor. Botones «Volver a revisar» / «Sí, …».
+- **Ordenar y filtrar en todas las tablas** (versión 21): `tablaFiltrable` en `vistas.js` (vigila la página con un MutationObserver)
+  pone el mismo menú (`menuColumna`) en los títulos de cualquier `table.tabla` con una sola fila de títulos, también en ventanas.
+  Solo reordena/oculta filas en pantalla (no cambia datos ni archivos); los totales del pie son de todas las filas y arriba sale
+  «Filtro activo… Quitar filtros». Personal y Planilla del mes conservan su menú propio. Para excluir una tabla: `data-sin-filtro`.
 - Se descartó leer capturas con OCR para horas extra (los números salían mal): usar pegar filas o subir Excel.
 
 ## Aguinaldos (desde la versión 19)

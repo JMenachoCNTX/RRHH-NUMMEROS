@@ -360,6 +360,133 @@
   window.addEventListener('resize', cerrarMenuColumna);
   window.addEventListener('hashchange', cerrarMenuColumna);
 
+  /* ---------- Ordenar y filtrar en TODAS las tablas (versión 21) ----------
+     Cualquier <table class="tabla"> que aparezca en pantalla (también en ventanas) recibe en sus títulos el mismo menú
+     de Personal y Planilla del mes: ordenar A→Z / Z→A (o menor/mayor, fecha) y filtrar por valores o montos.
+     Solo reordena y oculta filas en pantalla: no cambia datos ni el orden de los archivos. Las tablas que ya tienen
+     su propio menú (Personal, Planilla del mes) se dejan como están; para excluir otra, agregar data-sin-filtro.
+     Los totales (pie de tabla) son siempre de todas las filas. Orden y filtros se recuerdan por pantalla mientras la página esté abierta. */
+  var estadoTablas = {};
+  function valorCelda(td) {
+    if (!td) return '';
+    var c = td.querySelector('input:not([type=checkbox]):not([type=radio]),select,textarea');
+    if (c) return c.tagName === 'SELECT' ? ((c.options[c.selectedIndex] || {}).text || '') : String(c.value).trim();
+    var ch = td.querySelector('input[type=checkbox]');
+    if (ch && !td.textContent.trim()) return ch.checked ? 'Sí' : 'No';
+    return td.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function fechaDe(t) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t); return m ? +(m[3] + m[2] + m[1]) : null; }
+  function numeroDe(t) {
+    var s = String(t).replace(/Bs\.?|%|\s/g, '');
+    if (!/\d/.test(s) || !/^-?[\d.,]+$/.test(s)) return null;
+    return Calc.num(s);
+  }
+  function tablaFiltrable(t) {
+    if (t._gen || t.dataset.sinFiltro !== undefined || t.querySelector('.tit-col')) return;
+    var cab = t.tHead; if (!cab || cab.rows.length !== 1 || !t.tBodies[0]) return;
+    var ths = Array.prototype.slice.call(cab.rows[0].cells);
+    if (ths.some(function (th) { return th.colSpan > 1; })) return;
+    t._gen = true;
+    var clave = location.hash.split('?')[0] + '|' + ths.map(function (th) { return th.textContent.trim(); }).join('|');
+    var st = estadoTablas[clave] = estadoTablas[clave] || { col: null, desc: false, filtros: {} };
+    var tb = t.tBodies[0];
+    var capturar = function () {
+      t._todas = Array.prototype.slice.call(tb.rows);
+      t._filas = t._todas.filter(function (tr) { return tr.cells.length === ths.length; });
+    };
+    var valores = function (i) { return t._filas.map(function (tr) { return valorCelda(tr.cells[i]); }); };
+    var tipoDe = function (i) {
+      var vs = valores(i).filter(function (v) { return v !== '' && v !== '—' && v !== '-'; });
+      if (vs.length && vs.every(function (v) { return fechaDe(v) !== null; })) return 'fecha';
+      if (ths[i].classList.contains('num') || (vs.length && vs.every(function (v) { return numeroDe(v) !== null; }))) return 'num';
+      return 'texto';
+    };
+    var pasa = function (tr) {
+      return Object.keys(st.filtros).every(function (i) {
+        var f = st.filtros[i]; if (!f) return true;
+        var v = valorCelda(tr.cells[i]);
+        if (f instanceof Set) return f.has(v);
+        var n = numeroDe(v) || 0;
+        if (f.modo === 'pos') return n > 0;
+        if (f.modo === 'cero') return n === 0;
+        return (f.desde === null || n >= f.desde) && (f.hasta === null || n <= f.hasta);
+      });
+    };
+    var aplicar = function () {
+      var orden = t._filas.slice();
+      if (st.col !== null && ths[st.col]) {
+        var i = st.col, tipo = tipoDe(i);
+        var llave = function (tr) {
+          var v = valorCelda(tr.cells[i]);
+          if (tipo === 'fecha') return fechaDe(v);
+          if (tipo === 'num') return numeroDe(v);
+          return U.sinAcentos(v.toLowerCase());
+        };
+        orden = orden.map(function (tr, n) { return { tr: tr, k: llave(tr), n: n }; }).sort(function (a, b) {
+          var va = a.k, vb = b.k, r;
+          if (va === null || va === '') r = (vb === null || vb === '') ? 0 : 1;
+          else if (vb === null || vb === '') r = -1;
+          else { r = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'es', { numeric: true }); if (st.desc) r = -r; }
+          return r || a.n - b.n;
+        }).map(function (x) { return x.tr; });
+      }
+      t._moviendo = true;
+      orden.forEach(function (tr) { tb.appendChild(tr); });
+      t._todas.forEach(function (tr) { if (t._filas.indexOf(tr) < 0) tb.appendChild(tr); });
+      setTimeout(function () { t._moviendo = false; }, 0);
+      var visibles = 0;
+      t._filas.forEach(function (tr) { var ok = pasa(tr); tr.hidden = !ok; if (ok) visibles++; });
+      ths.forEach(function (th, i) {
+        if (th._orig === undefined) return;
+        th.innerHTML = tituloCol(th._orig, st.col === i, st.desc, !!st.filtros[i]);
+      });
+      var filtrado = Object.keys(st.filtros).length > 0;
+      var caja = t.closest('.tabla-caja') || t, aviso = caja.previousElementSibling;
+      if (!(aviso && aviso.classList.contains('aviso-filtro'))) aviso = null;
+      if (filtrado) {
+        if (!aviso) { aviso = document.createElement('div'); aviso.className = 'aviso-filtro'; caja.parentNode.insertBefore(aviso, caja); }
+        aviso.innerHTML = 'Filtro activo: se ven <b>' + visibles + ' de ' + t._filas.length + '</b> filas' + (t.tFoot ? ' (los totales son de todas las filas)' : '') +
+          '. <button type="button">Quitar filtros</button>';
+        aviso.querySelector('button').onclick = function () { st.filtros = {}; aplicar(); };
+      } else if (aviso) aviso.parentNode.removeChild(aviso);
+    };
+    capturar();
+    ths.forEach(function (th, i) {
+      if (!th.textContent.trim()) return; // columnas sin título (casillas, botones)
+      th._orig = th.innerHTML;
+      th.classList.add('ordenable');
+      th.innerHTML = tituloCol(th._orig, false, false, false);
+      th.addEventListener('click', function () {
+        var tipo = tipoDe(i);
+        var ords = tipo === 'num' ? [['asc', 'Menor a mayor'], ['desc', 'Mayor a menor']] :
+          tipo === 'fecha' ? [['asc', 'Más antigua primero'], ['desc', 'Más reciente primero']] : [['asc', 'A → Z'], ['desc', 'Z → A']];
+        ords.push(['', 'Orden original']);
+        menuColumna(th, {
+          ordenes: ords,
+          ordenActual: st.col === i ? (st.desc ? 'desc' : 'asc') : '',
+          secciones: [tipo === 'num'
+            ? { titulo: 'Valores', clave: i, tipo: 'num', estado: st.filtros[i] || null }
+            : { titulo: 'Valores', clave: i, tipo: 'lista', valores: valores(i), estado: st.filtros[i] || null }],
+          alOrdenar: function (o) { if (!o) { st.col = null; st.desc = false; } else { st.col = i; st.desc = o === 'desc'; } aplicar(); },
+          alCambiar: function (c, estado) { if (estado) st.filtros[c] = estado; else delete st.filtros[c]; aplicar(); }
+        });
+      });
+    });
+    /* Si la pantalla vuelve a dibujar las filas de esta tabla, se toman las nuevas y se aplica el mismo orden y filtro */
+    new MutationObserver(function () {
+      if (t._moviendo) return;
+      var ahora = Array.prototype.slice.call(tb.rows);
+      if (ahora.length === t._todas.length && ahora.every(function (tr) { return t._todas.indexOf(tr) >= 0; })) return;
+      capturar(); aplicar();
+    }).observe(tb, { childList: true });
+    if (st.col !== null || Object.keys(st.filtros).length) aplicar();
+  }
+  var tablasPend = false;
+  new MutationObserver(function () {
+    if (tablasPend) return; tablasPend = true;
+    requestAnimationFrame(function () { tablasPend = false; U.$$('table.tabla').forEach(tablaFiltrable); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
   var filtroPers = { texto: '', estado: 'ACTIVO', orden: 'nombre-asc', col: {} };
   /* Texto que se ve en cada columna de Personal (sirve para filtrar) */
   var COLS_PERS = [['nombre', 'Nombre', 'fija'], ['ci', 'CI'], ['cargo', 'Cargo'], ['grupo', 'Grupo'], ['ingreso', 'Ingreso'], ['sueldo', 'Sueldo básico', 'num'], ['banco', 'Banco'], ['cuenta', 'Cuenta'], ['cua', 'CUA'], ['estado', 'Estado']];
