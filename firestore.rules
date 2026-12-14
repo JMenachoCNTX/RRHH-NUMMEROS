@@ -1,12 +1,23 @@
 rules_version = '2';
 // Reglas de seguridad de RRHH NUMMEROS (proyecto Firebase: rrhh-nummeros)
-// Solo entran cuentas de Google autorizadas. Nadie más puede leer ni escribir.
+// Entran:
+//  1) Usuarios del PANEL de CONTAX (desde el 14/12/2026): el puente del Panel crea su cuenta espejo con el permiso
+//     { nm: true, rol: 'admin' | 'lectura' } según Panel → Usuarios → columna RRHH. 'lectura' = auditoría: solo ve.
+//  2) Cuentas de Google autorizadas (acceso anterior, colección «autorizados»): solo si entraron con Google.
+// Nadie más puede leer ni escribir. Copia de las reglas anteriores: Proyectos/respaldos-rrhh/reglas-antes-panel-2026-12-14.rules
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ----- Usuarios del Panel -----
+    function delPanel() { return request.auth != null && request.auth.token.nm == true && request.auth.token.firebase.sign_in_provider == 'password'; }
+    function panelLee() { return delPanel() && request.auth.token.rol in ['admin', 'lectura']; }
+    function panelEscribe() { return delPanel() && request.auth.token.rol == 'admin'; }
+
+    // ----- Cuentas de Google (acceso anterior) -----
     function correo() { return request.auth.token.email.lower(); }
     function conCuenta() {
-      return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
+      return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
     function ficha() { return /databases/$(database)/documents/autorizados/$(correo()); }
     // Administrador principal (siempre puede entrar y autorizar a otros)
@@ -14,16 +25,19 @@ service cloud.firestore {
     function autorizado() { return esDueno() || (conCuenta() && exists(ficha())); }
     function esAdmin() { return esDueno() || (conCuenta() && exists(ficha()) && get(ficha()).data.admin == true); }
 
-    // Lista de personas autorizadas
+    function lee() { return panelLee() || autorizado(); }
+    function escribe() { return panelEscribe() || autorizado(); }
+
+    // Lista de personas autorizadas (acceso con Google)
     match /autorizados/{email} {
-      allow read: if autorizado() || (conCuenta() && email == correo());
+      allow read: if lee() || (conCuenta() && email == correo());
       allow write: if esAdmin();
     }
 
     // Datos del sistema
-    match /empresas/{id}  { allow read, write: if autorizado(); }
-    match /empleados/{id} { allow read, write: if autorizado(); }
-    match /planillas/{id} { allow read, write: if autorizado(); }
-    match /ajustes/{id}   { allow read, write: if autorizado(); }
+    match /empresas/{id}  { allow read: if lee(); allow write: if escribe(); }
+    match /empleados/{id} { allow read: if lee(); allow write: if escribe(); }
+    match /planillas/{id} { allow read: if lee(); allow write: if escribe(); }
+    match /ajustes/{id}   { allow read: if lee(); allow write: if escribe(); }
   }
 }

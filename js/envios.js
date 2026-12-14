@@ -11,7 +11,7 @@
   var primerNombre = function (k) { var n = String(k.nombres || '').trim().split(/\s+/)[0] || ''; return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ''; };
   var sinPuente = function () {
     if (Puente.listo()) return false;
-    U.aviso('Falta conectar el puente con Google. Avísale a Claude para terminar la instalación.', 'error'); return true;
+    U.aviso(Puente.motivo(), 'error'); return true;
   };
 
   /* ================= Documentos del trabajador ================= */

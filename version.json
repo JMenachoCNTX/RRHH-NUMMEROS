@@ -1,9 +1,9 @@
 {
-  "version": "30",
+  "version": "31",
   "fecha": "14/12/2026",
   "novedades": [
-    "Ficha del trabajador en pestañas: Datos personales, Trabajo, Pago y banco, Seguridad social y Notas.",
-    "«Pago a un tercero autorizado» queda oculto y solo se abre al elegir «Sí».",
-    "Nuevo: documentos de cada trabajador (finiquito, contrato…) y envío de boletas y certificados por correo o Telegram (se activa al conectar Google)."
+    "Ahora se entra con el usuario del Panel de CONTAX (mismo correo y contraseña). El acceso con Google sigue disponible por ahora.",
+    "Los permisos se dan en Panel → Usuarios → columna RRHH: Administrador o Solo lectura (para auditoría: ve y descarga, no cambia nada).",
+    "Documentos de cada trabajador en Google Drive y envío de boletas y certificados por correo ya funcionan (para administradores que entran con el Panel)."
   ]
 }

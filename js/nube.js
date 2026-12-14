@@ -1,5 +1,8 @@
 /* NUMMEROS RRHH — conexión con la nube (Firebase, proyecto rrhh-nummeros)
-   - Ingreso con cuenta de Google. Solo entran los correos autorizados (ver firestore.rules).
+   - Ingreso con el USUARIO DEL PANEL (desde la versión 31): correo y contraseña del Panel (crm-contax). El puente del Panel
+     (acción rrhh_sesion de NUMMEROS_CRM/PASARELA.gs) revisa el permiso users/{uid}.sistemas.rrhh y crea la «cuenta espejo» en
+     rrhh-nummeros con el permiso { nm: true, rol: 'admin' | 'lectura' }. «lectura» = auditoría: ve y descarga, no guarda nada.
+   - Ingreso con cuenta de Google (el anterior): sigue funcionando para los correos de «autorizados» mientras dure la transición.
    - Cada empresa, trabajador y planilla es un documento en Firestore. La configuración va en ajustes/general.
    - Cada documento guarda los datos como texto JSON en el campo «d» (así no hay problemas de formato).
    - Los cambios de otras personas llegan solos (en vivo).
@@ -15,11 +18,18 @@
     messagingSenderId: '509764478026',
     appId: '1:509764478026:web:cd934702c1e3173254f2b3'
   };
+  var PANEL = {   // Panel de CONTAX (crm-contax): solo para iniciar sesión con sus usuarios. Datos públicos por diseño.
+    apiKey: 'AIzaSyBPUgVMi3IQCow6pJiQwaC-WsH_mMf_arI', authDomain: 'crm-contax.firebaseapp.com', projectId: 'crm-contax',
+    storageBucket: 'crm-contax.firebasestorage.app', messagingSenderId: '954647268749', appId: '1:954647268749:web:247ec1c576ddd2a50181c4'
+  };
+  var PUENTE_PANEL = 'https://script.google.com/macros/s/AKfycbz5vQn78Hmcw_NwIIg0c33WEsmrXrYRgARwlmrJqOjM_h-yz-whXbAeoaqWCdI_3TqK2A/exec';
   var DUENO = 'info@contaxbolivia.com';           // administrador principal (igual que en firestore.rules)
   var COLECCIONES = ['empresas', 'empleados', 'planillas', 'ajustes'];
   var LIMITE = 900 * 1024;                          // Firestore admite hasta 1 MB por documento
 
   var db = null, auth = null, usuario = null, esAdmin = false;
+  var panelAuth = null, rolPanel = '';   // rolPanel: 'admin' | 'lectura' si entró con el usuario del Panel; '' si entró con Google
+  var alCambioRef = null;
   var ultimo = {};        // 'coleccion/id' -> texto JSON tal como está en la nube
   var datos = {};         // coleccion -> lista de objetos recibidos
   var cortes = [];        // para dejar de escuchar al salir
@@ -67,10 +77,54 @@
   var G_ICONO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
   function mostrarIngreso(error) {
-    var el = pantallaAcceso('<h2>Bienvenido</h2><p class="suave">Entra con tu cuenta de Google. Solo pueden entrar las personas autorizadas.</p>' +
+    var el = pantallaAcceso('<h2>Bienvenido</h2><p class="suave">Entra con tu usuario del <b>Panel de CONTAX</b> (el mismo correo y contraseña).</p>' +
       (error ? '<div class="alerta error"><span>' + esc(error) + '</span></div>' : '') +
-      '<button class="btn btn-primario btn-google" id="btnGoogle">' + G_ICONO + 'Entrar con Google</button>');
+      '<form id="fPanel" class="acceso-form" onsubmit="return false" style="display:grid;gap:10px;text-align:left;margin:6px 0 4px">' +
+      '<label class="campo">Correo<input type="email" id="panCorreo" autocomplete="username" required></label>' +
+      '<label class="campo">Contraseña<input type="password" id="panClave" autocomplete="current-password" required></label>' +
+      '<button class="btn btn-primario" id="btnPanel" type="submit">Entrar</button><div id="panAvance" class="suave peq" style="text-align:center"></div></form>' +
+      '<details style="margin-top:10px"><summary class="suave peq" style="cursor:pointer">Entrar con Google (acceso anterior)</summary>' +
+      '<button class="btn btn-google" id="btnGoogle" style="margin-top:8px">' + G_ICONO + 'Entrar con Google</button></details>');
     el.querySelector('#btnGoogle').onclick = entrar;
+    el.querySelector('#fPanel').onsubmit = function () {
+      var c = el.querySelector('#panCorreo').value.trim(), k = el.querySelector('#panClave').value, b = el.querySelector('#btnPanel'), av = el.querySelector('#panAvance');
+      if (!c || !k) return false;
+      b.disabled = true; av.textContent = 'Revisando tu usuario…';
+      entrarPanel(c, k, function (t) { av.textContent = t; }).catch(function (e) { mostrarIngreso(e.message || String(e)); });
+      return false;
+    };
+  }
+
+  /* ---------- Ingreso con el usuario del Panel ---------- */
+  function puentePanel(accion, extra) {
+    var u = panelAuth && panelAuth.currentUser;
+    if (!u) return Promise.reject(new Error('Vuelve a entrar con tu usuario del Panel.'));
+    return u.getIdToken().then(function (t) {
+      return fetch(PUENTE_PANEL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: accion, idToken: t }, extra || {})) });
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r || !r.ok) throw new Error((r && r.error) || 'El Panel no respondió.');
+      return r;
+    });
+  }
+  function errorPanel(e) {
+    var c = e && e.code || '';
+    if (/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c)) return new Error('Correo o contraseña incorrectos (son los del Panel).');
+    if (/too-many-requests/.test(c)) return new Error('Demasiados intentos. Espera unos minutos.');
+    if (/network/.test(c)) return new Error('Sin conexión a internet.');
+    return e instanceof Error ? e : new Error(String(e));
+  }
+  function entrarPanel(correo, clave, avance) {
+    return panelAuth.signInWithEmailAndPassword(correo, clave).catch(function (e) { throw errorPanel(e); }).then(function () {
+      avance('Verificando tu permiso en el Panel…');
+      return puentePanel('rrhh_sesion', { reponer: false });
+    }).then(function (r) {
+      avance('Abriendo RRHH…');
+      return auth.signInWithEmailAndPassword(r.correo, r.llave).catch(function () {
+        return puentePanel('rrhh_sesion', { reponer: true }).then(function (x) { return auth.signInWithEmailAndPassword(x.correo, x.llave); });
+      });
+    }).catch(function (e) {
+      return panelAuth.signOut().catch(function () { }).then(function () { throw errorPanel(e); });
+    });
   }
 
   function entrar() {
@@ -145,6 +199,11 @@
       ops.push({ k: k, txt: txt });
     });
     Object.keys(ultimo).forEach(function (k) { if (!(k in deseado)) ops.push({ k: k, borrar: true }); });
+    if (ops.length && rolPanel === 'lectura') {
+      U.aviso('Tu acceso es de solo lectura: ese cambio no se guardó.', 'error');
+      if (alCambioRef) setTimeout(function () { COLECCIONES.forEach(function (c) { if (datos[c]) alCambioRef(c, datos[c]); }); }, 0);
+      return Promise.resolve(false);
+    }
     if (grandes.length) U.aviso('Un registro es demasiado grande para guardarse en la nube (¿un logo muy pesado?). Usa un logo más liviano.', 'error');
     if (!ops.length) return Promise.resolve(true);
 
@@ -193,6 +252,16 @@
   function quitarAutorizado(correo) { return db.collection('autorizados').doc(correo).delete(); }
 
   function revisarAdmin() {
+    return usuario.getIdTokenResult().then(function (t) {
+      var c = t.claims || {}, conClave = t.signInProvider === 'password';   // si la misma cuenta entra con Google, vale su acceso de Google
+      if (!conClave) c = {};
+      rolPanel = c.nm === true ? (c.rol || '') : '';
+      document.body.classList.toggle('solo-lectura', rolPanel === 'lectura');
+      if (c.nm === true) { esAdmin = false; if (!rolPanel) throw { code: 'permission-denied' }; return; }
+      return revisarAdminGoogle();
+    });
+  }
+  function revisarAdminGoogle() {
     var correo = (usuario.email || '').toLowerCase();
     if (correo === DUENO) { esAdmin = true; return Promise.resolve(); }
     return db.collection('autorizados').doc(correo).get().then(function (d) {
@@ -208,6 +277,8 @@
     }
     firebase.initializeApp(CONFIG);
     auth = firebase.auth();
+    panelAuth = firebase.initializeApp(PANEL, 'panel').auth();
+    alCambioRef = alCambioAjeno;
     db = firebase.firestore();
     pantallaAcceso('<p class="suave">Conectando…</p>');
     auth.getRedirectResult().catch(function (err) { mostrarIngreso('No se pudo entrar: ' + err.message); });
@@ -216,14 +287,20 @@
       usuario = u;
       if (!u) { mostrarIngreso(); return; }
       pantallaAcceso('<p class="suave">Cargando datos de la nube…</p>');
-      revisarAdmin().then(function () { escuchar(alListo, alCambioAjeno); });
+      revisarAdmin().then(function () { escuchar(alListo, alCambioAjeno); }, function () {
+        auth.signOut(); mostrarIngreso('Tu usuario no tiene acceso a RRHH. Pide al administrador que te lo dé en Panel → Usuarios (columna RRHH).');
+      });
     });
   }
 
   global.N = {
     iniciar: iniciar,
     guardar: guardar,
-    salir: function () { return auth.signOut().then(function () { location.hash = '#/inicio'; }); },
+    salir: function () { return Promise.all([auth.signOut(), panelAuth.signOut().catch(function () { })]).then(function () { location.hash = '#/inicio'; }); },
+    puentePanel: puentePanel,
+    rol: function () { return rolPanel; },                         // 'admin' | 'lectura' | '' (Google)
+    soloLectura: function () { return rolPanel === 'lectura'; },
+    conPanel: function () { return !!(panelAuth && panelAuth.currentUser); },
     usuario: function () { return usuario; },
     esAdmin: function () { return esAdmin; },
     hayPendientes: function () { return pendientes > 0; },

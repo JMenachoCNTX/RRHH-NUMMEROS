@@ -2,24 +2,22 @@
    - Puente.llamar(accion, datos): envía el pedido con el token de la sesión de Google; el puente comprueba que es una persona autorizada.
    - Puente.pdf(html, horizontal): convierte un documento del sistema (hojas .hoja) en un PDF real (jsPDF + html2canvas, se cargan al usarlos).
    - Puente.enviarCorreo / Puente.compartir: boleta o certificado por correo, o al menú «Compartir» del equipo (Telegram, WhatsApp…).
-   El código del puente está en apps-script/PuenteRRHH.gs. URL de la aplicación web: Puente.URL (no es secreta). */
+   Usa el puente del Panel (NUMMEROS_CRM/PASARELA.gs, acciones rrhh_subir / rrhh_borrar / rrhh_correo, puente 78) con la sesión
+   del usuario del Panel (N.puentePanel). Solo los administradores de RRHH pueden subir, quitar y enviar. */
 (function (global) {
   'use strict';
   var P = global.Puente = {};
-  P.URL = '';
-
-  P.listo = function () { return !!P.URL; };
-
+  /* '' = se puede; si no, el motivo */
+  P.motivo = function () {
+    if (!N.rol()) return 'Para guardar documentos o enviar correos, sal y vuelve a entrar con tu usuario del Panel.';
+    if (N.rol() !== 'admin') return 'Tu acceso es de solo lectura.';
+    if (!N.conPanel()) return 'Tu sesión del Panel venció: sal y vuelve a entrar.';
+    return '';
+  };
+  P.listo = function () { return !P.motivo(); };
   P.llamar = function (accion, datos) {
-    if (!P.URL) return Promise.reject(new Error('Falta conectar el puente con Google (Configuración).'));
-    var u = global.firebase && firebase.auth().currentUser;
-    if (!u) return Promise.reject(new Error('Vuelve a entrar al sistema'));
-    return u.getIdToken().then(function (token) {
-      return fetch(P.URL, { method: 'POST', body: JSON.stringify(Object.assign({ accion: accion, token: token }, datos || {})) });
-    }).then(function (r) { return r.json(); }).then(function (r) {
-      if (!r || !r.ok) throw new Error((r && r.error) || 'El puente no respondió');
-      return r;
-    });
+    var m = P.motivo(); if (m) return Promise.reject(new Error(m));
+    return N.puentePanel('rrhh_' + accion, datos);
   };
 
   P.aBase64 = function (blob) {

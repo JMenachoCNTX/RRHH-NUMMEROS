@@ -30,7 +30,14 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - `js/nube.js`: ingreso con Google, escucha en vivo y guardado. Colecciones `empresas`, `empleados`, `planillas`
   (un documento por registro, id = id del registro) y `ajustes/general` (`{config}`). Cada documento guarda el JSON
   como texto en el campo `d` (más `en` y `por`). Solo se suben los documentos que cambiaron.
-- Acceso: `firestore.rules`. Entra `info@contaxbolivia.com` (dueño, fijo en las reglas y en `N.DUENO`) y los correos de la
+- **Acceso con los usuarios del Panel (versión 31, 14/12/2026):** pantalla de ingreso con correo y contraseña del Panel (crm-contax, app
+  secundaria «panel» en `js/nube.js`). El puente del Panel (`rrhh_sesion`, puente 78 en `NUMMEROS_CRM/PASARELA.gs`) revisa
+  `users/{uid}.sistemas.rrhh` (Panel → Usuarios → columna RRHH: Automático = solo rol Admin, Administrador, Solo lectura, Sin acceso) y crea la
+  cuenta espejo en rrhh-nummeros con claims `nm` y `rol` (`admin` | `lectura`). Reglas: `rol == 'admin'` escribe, `lectura` solo lee
+  (solo si entró con contraseña). En solo lectura `N.guardar` no sube nada (avisa y vuelve a los datos de la nube), `body.solo-lectura` oculta
+  botones de edición y sale un aviso arriba. Documentos y correos (`js/puente.js`) usan el mismo puente (`rrhh_subir`, `rrhh_borrar`, `rrhh_correo`,
+  solo admin). Correo/contraseña activado en Auth de rrhh-nummeros. Copia de las reglas anteriores en `Proyectos/respaldos-rrhh/`.
+- Acceso anterior con Google (sigue mientras dure la transición; las reglas solo lo aceptan si entró con Google): entra `info@contaxbolivia.com` (dueño, fijo en las reglas y en `N.DUENO`) y los correos de la
   colección `autorizados/{correo}` (`admin: true` puede agregar o quitar personas desde Configuración).
 - Ingreso con Google activado con `firebase.json` (`auth.providers`); dominio `jmenachocntx.github.io` autorizado en Auth.
   Publicar reglas: `firebase deploy --only firestore --project rrhh-nummeros` (guardar copia de las reglas antes).
@@ -46,7 +53,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 30, desde el 14/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 31, desde el 14/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -139,7 +146,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   El bloque del tercero (`#terceroCampos`) solo se ve con «Sí». Al guardar, si falta un dato obligatorio se abre su pestaña.
 - **Documentos y envíos** (versión 30, `js/puente.js` + `js/envios.js`): documentos de cada trabajador en el Drive de info@contaxbolivia.com
   (`empleado.documentos`), boletas/certificados en PDF real (html2canvas + jsPDF en `vendor/`, se cargan al usarlos) por correo o «Compartir».
-  Necesita el Apps Script `apps-script/PuenteRRHH.gs` publicado y su URL en `Puente.URL` (pendiente al 14/12/2026).
+  Desde la versión 31 usa el puente del Panel (no hay Apps Script propio); solo para administradores que entraron con el Panel.
 - Se descartó leer capturas con OCR para horas extra (los números salían mal): usar pegar filas o subir Excel.
 
 ## Aguinaldos (desde la versión 19)

@@ -139,6 +139,12 @@
       var u = N.usuario();
       U.$('#usuarioNube').textContent = u.displayName || u.email;
       U.$('#usuarioNube').title = u.email;
+      U.$('#usuarioNube').title = u.email + (N.rol() ? ' · usuario del Panel (' + (N.soloLectura() ? 'solo lectura' : 'administrador') + ')' : ' · cuenta de Google');
+      if (N.soloLectura() && !U.$('#avisoLectura')) {
+        var av = document.createElement('div'); av.id = 'avisoLectura'; av.className = 'aviso-lectura';
+        av.textContent = 'Acceso de solo lectura (auditoría): puedes ver y descargar todo, pero no se guarda ningún cambio.';
+        var c = U.$('.contenido') || U.$('#vista'); if (c && c.parentNode) c.parentNode.insertBefore(av, c);
+      }
       navegar();
       if (primeraVez) { primeraVez = false; ofrecerSubida(); }
     }, alCambioAjeno);
