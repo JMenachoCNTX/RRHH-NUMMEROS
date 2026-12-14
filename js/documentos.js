@@ -18,7 +18,7 @@
     var logoCli = emp.logo ? '<img class="dn-logo-cli" src="' + e(emp.logo) + '" alt="' + e(emp.razonSocial) + '">' : '';
     return '<div class="dn-top"><div class="dn-marcas"><img class="dn-l-num" src="' + L.nummeros + '" alt="NUMMEROS"><span class="dn-div"></span>' +
       '<img class="dn-l-ctx" src="' + L.contax + '" alt="CONTAX"></div><span class="dn-lema">Sistemas a la medida de tu empresa</span></div>' +
-      '<div class="dn-cab">' + logoCli + '<div class="dn-datos">' + e(U.mayus(emp.razonSocial)) + ' | NIT: ' + e(emp.nit) + (periodo ? ' | ' + e(periodo) : '') + '</div>' +
+      '<div class="dn-cab">' + logoCli + '<div class="dn-datos">' + e(U.mayus(emp.razonSocial)) + ' | NIT: ' + e(emp.nit) + (periodo ? ' | ' + e(periodo) : '') + (window.X && X.grupoActivo ? ' | Grupo ' + e(X.grupoActivo) : '') + '</div>' +
       '<div class="dn-tcorto">' + e(tituloCorto) + '</div><div class="dn-isos"><img src="' + L.isoN + '" alt="N"><img src="' + L.isoC + '" alt="CONTAX"></div></div>';
   }
   function titulo(t, sub) { return '<div class="dn-titulo"><h2>' + e(U.mayus(t)) + '</h2>' + (sub ? '<p>' + e(sub) + '</p>' : '') + '</div>'; }

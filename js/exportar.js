@@ -5,10 +5,13 @@
   var X = {};
   var r2 = function (n) { return Calc.r2(n); };
 
+  /* Grupo elegido en «Generar archivos» (ej. Yango): va en el nombre de cada archivo. Vacío = todos. */
+  X.grupoActivo = '';
+  function sufijoGrupo(sep) { return X.grupoActivo ? sep + U.sinAcentos(X.grupoActivo).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') : ''; }
   function nombreArchivo(empresa, p, tipo, ext) {
     var emp = U.sinAcentos(empresa.razonSocial || 'empresa').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
     var per = p ? '_' + p.anio + '-' + String(p.mes).padStart(2, '0') : '';
-    return tipo + '_' + emp + per + '.' + ext;
+    return tipo + '_' + emp + per + sufijoGrupo('_') + '.' + ext;
   }
 
   /* Crea y descarga un Excel. hojas: [{nombre, filas:[[...]], anchos:[..]}] */
@@ -72,12 +75,12 @@
   }
   /* Nombre de los archivos "Para la empresa": "Resumen para Gerencia - Octubre 2026 Milthagor SRL" */
   X.nombreDoc = function (tipo, empresa, p) {
-    return tipo + ' - ' + (p ? Calc.MESES[p.mes - 1] + ' ' + p.anio + ' ' : '') + nombreEmpresaCorto(empresa.razonSocial);
+    return tipo + ' - ' + (p ? Calc.MESES[p.mes - 1] + ' ' + p.anio + ' ' : '') + nombreEmpresaCorto(empresa.razonSocial) + (X.grupoActivo ? ' - ' + X.grupoActivo : '');
   };
   X.NOMBRES = { gerencia: 'Resumen para Gerencia', sueldos: 'Planilla de Sueldos y Salarios', boletas: 'Boletas de Pago', aportes: 'Aportes y Previsiones',
     auditoria: 'Planilla para Auditoria', asiento: 'Asiento Contable', ganadero: 'Planilla Banco Ganadero' };
   X.nombreArchivoGanadero = function (empresa, p) {
-    return 'Planilla Sueldos - ' + Calc.MESES[p.mes - 1] + ' ' + nombreEmpresaCorto(empresa.razonSocial) + '.xlsx';
+    return 'Planilla Sueldos - ' + Calc.MESES[p.mes - 1] + ' ' + nombreEmpresaCorto(empresa.razonSocial) + (X.grupoActivo ? ' - ' + X.grupoActivo : '') + '.xlsx';
   };
   function serialExcel(iso) {
     var d = Calc.aFecha(iso) || new Date();

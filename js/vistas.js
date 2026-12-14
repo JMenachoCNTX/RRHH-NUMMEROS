@@ -1352,6 +1352,7 @@
   /* =========================================================
      GENERAR DOCUMENTOS Y ARCHIVOS
      ========================================================= */
+  var grupoGen = ''; // grupo elegido en «Generar archivos» (vacío = todos)
   V.generar = function (cont, idPlanilla) {
     var emp = D.empresaActiva(); if (!emp) { cont.innerHTML = sinEmpresa(); return; }
     var planillas = D.planillas();
@@ -1367,11 +1368,29 @@
       var filG = calc.filas.filter(function (x) { return pasaFiltroPl(x, filtrosG); });
       calc = Object.assign({}, calc, { filas: filG, totales: Calc.totalizar(filG.map(function (x) { return x.r; })) });
     }
-    var h = '<section class="portada" style="background-image:url(assets/fotos/reunion-sala.jpg);min-height:200px"><div class="txt"><span class="kicker">Generar archivos</span><h1 style="font-size:clamp(30px,3.6vw,44px)">' + nombrePeriodo(p) + '</h1>' +
+    /* Solo un grupo (ej. Yango): todos los archivos salen solo con ese grupo. Se recuerda al cambiar de mes. */
+    var nombreGr = function (x) { return x.grupo || 'Sin grupo'; };
+    var gruposGen = [];
+    calc.filas.forEach(function (x) { if (gruposGen.indexOf(nombreGr(x)) < 0) gruposGen.push(nombreGr(x)); });
+    gruposGen.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
+    var hayGrupos = gruposGen.some(function (g) { return g !== 'Sin grupo'; }) || !!grupoGen;
+    var grupoSel = hayGrupos ? grupoGen : '';
+    if (grupoSel) {
+      var filGr = calc.filas.filter(function (x) { return Calc.claveGrupo(nombreGr(x)) === Calc.claveGrupo(grupoSel); });
+      calc = Object.assign({}, calc, { filas: filGr, totales: Calc.totalizar(filGr.map(function (x) { return x.r; })) });
+    }
+    var conGrupo = function (fn) { return function () { X.grupoActivo = grupoSel; try { return fn.apply(this, arguments); } finally { X.grupoActivo = ''; } }; };
+    var h = '<section class="portada" style="background-image:url(assets/fotos/reunion-sala.jpg);min-height:200px"><div class="txt"><span class="kicker">Generar archivos</span><h1 style="font-size:clamp(30px,3.6vw,44px)">' + nombrePeriodo(p) + (grupoSel ? ' · ' + e(grupoSel) : '') + '</h1>' +
       '<p>' + calc.filas.length + ' persona(s) · Líquido pagable Bs ' + bs(calc.totales.liquido) + '</p><div class="acciones"><select id="selPl" style="max-width:240px">' +
-      planillas.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.id ? ' selected' : '') + '>' + nombrePeriodo(x) + (x.estado === 'cerrada' ? ' · cerrada' : ' · borrador') + '</option>'; }).join('') + '</select></div></div></section>';
-    if (calc.filas.length !== totalPersonas || Object.keys(filtrosG).length) h += '<div class="alerta aviso seccion" style="margin-top:16px"><span><b>Filtro activo de la planilla:</b> los archivos salen solo con <b>' + calc.filas.length + ' de ' + totalPersonas +
-      '</b> personas (Líquido Bs ' + bs(calc.totales.liquido) + '). </span><button class="btn btn-sm" id="genQuitarFiltro">Quitar filtro y usar todas</button></div>';
+      planillas.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.id ? ' selected' : '') + '>' + nombrePeriodo(x) + (x.estado === 'cerrada' ? ' · cerrada' : ' · borrador') + '</option>'; }).join('') + '</select>' +
+      (hayGrupos ? '<select id="selGrupoGen" style="max-width:220px" title="Descargar solo las personas de un grupo"><option value="">Todos los grupos</option>' +
+        gruposGen.concat(grupoSel && gruposGen.every(function (g) { return Calc.claveGrupo(g) !== Calc.claveGrupo(grupoSel); }) ? [grupoSel] : [])
+          .map(function (g) { return '<option value="' + e(g) + '"' + (Calc.claveGrupo(g) === Calc.claveGrupo(grupoSel) ? ' selected' : '') + '>Solo ' + e(g) + '</option>'; }).join('') + '</select>' : '') +
+      '</div></div></section>';
+    if (grupoSel) h += '<div class="alerta aviso seccion" style="margin-top:16px"><span><b>Solo el grupo ' + e(grupoSel) + ':</b> ' + (calc.filas.length ? 'todos los archivos de abajo (planilla, boletas, banco, Ministerio, Gestora, Caja, RC-IVA…) salen solo con estas <b>' + calc.filas.length + '</b> personas y con el nombre del grupo.' : 'esta planilla no tiene personas de ese grupo.') +
+      ' </span><button class="btn btn-sm" id="genTodosGrupos">Usar todos los grupos</button></div>';
+    if (Object.keys(filtrosG).length) h += '<div class="alerta aviso seccion" style="margin-top:16px"><span><b>Filtro activo de la planilla:</b> los archivos salen solo con <b>' + calc.filas.length + ' de ' + totalPersonas +
+      '</b> personas' + (grupoSel ? ' del grupo ' + e(grupoSel) : '') + ' (Líquido Bs ' + bs(calc.totales.liquido) + '). </span><button class="btn btn-sm" id="genQuitarFiltro">Quitar filtro y usar todas</button></div>';
     if (p.estado !== 'cerrada') h += '<div class="alerta aviso seccion" style="margin-top:16px"><span><b>Esta planilla está en borrador.</b> Puedes generar los archivos, pero lo recomendable es cerrarla primero para que los montos no cambien.</span></div>';
 
     var tarjeta = function (icono, titulo, texto, botones) {
@@ -1385,7 +1404,7 @@
     var nombreRep = String(emp.representante || '').trim().split(/\s+/)[0] || '';
     nombreRep = nombreRep ? nombreRep.charAt(0).toUpperCase() + nombreRep.slice(1).toLowerCase() : '';
     var mensaje = saludo + (nombreRep ? ' ' + nombreRep : '') + ', ¿cómo está?\n\n' +
-      'Le enviamos la planilla de sueldos del mes de ' + Calc.MESES[p.mes - 1].toLowerCase() + ' ' + p.anio + ' para que la pueda cargar al banco. También le enviamos los siguientes detalles:\n\n' +
+      'Le enviamos la planilla de sueldos' + (grupoSel ? ' del grupo ' + grupoSel : '') + ' del mes de ' + Calc.MESES[p.mes - 1].toLowerCase() + ' ' + p.anio + ' para que la pueda cargar al banco. También le enviamos los siguientes detalles:\n\n' +
       [X.NOMBRES.gerencia, X.NOMBRES.ganadero, X.NOMBRES.sueldos, X.NOMBRES.boletas, X.NOMBRES.aportes, X.NOMBRES.auditoria, X.NOMBRES.asiento].map(function (n) { return '* ' + n; }).join('\n');
     h += '<div class="seccion"><h2>Mensaje para el cliente</h2><div class="tarjeta gen"><div class="ic">' + ic('mensaje') + '</div><div style="min-width:0;flex:1">' +
       '<h3>Mensaje del mes</h3><p>Se arma solo con el saludo, el nombre de la representante legal y el mes. Puedes cambiar el texto antes de enviarlo.</p>' +
@@ -1413,6 +1432,8 @@
     cont.innerHTML = h;
     U.$('#selPl', cont).onchange = function (ev) { location.hash = '#/generar/' + ev.target.value; };
     var bqg = U.$('#genQuitarFiltro', cont); if (bqg) bqg.onclick = function () { filtrosPl[p.id] = {}; V.generar(cont, p.id); };
+    var sgg = U.$('#selGrupoGen', cont); if (sgg) sgg.onchange = function () { grupoGen = sgg.value; V.generar(cont, p.id); };
+    var btg = U.$('#genTodosGrupos', cont); if (btg) btg.onclick = function () { grupoGen = ''; V.generar(cont, p.id); };
     var txtMsj = function () { return U.$('#txtMsj', cont).value; };
     U.$('#msjCopiar', cont).onclick = function () {
       var t = txtMsj();
@@ -1429,7 +1450,13 @@
     var anterior = function () {
       var m = p.mes - 1, a = p.anio; if (m < 1) { m = 12; a--; }
       var pa = D.planillaDe(p.empresaId || emp.id, a, m);
-      return pa ? { p: pa, calc: D.calcularPlanilla(pa) } : null;
+      if (!pa) return null;
+      var ca = D.calcularPlanilla(pa);
+      if (grupoSel) { // comparar con el mismo grupo del mes anterior
+        var fa = ca.filas.filter(function (x) { return Calc.claveGrupo(nombreGr(x)) === Calc.claveGrupo(grupoSel); });
+        ca = Object.assign({}, ca, { filas: fa, totales: Calc.totalizar(fa.map(function (x) { return x.r; })) });
+      }
+      return { p: pa, calc: ca };
     };
     var fecha = p.fechaPago || U.hoyIso(), glosa = p.glosa || ('Sueldo ' + nombrePeriodo(p));
     var avisoFaltan = function (lista, que) {
@@ -1454,6 +1481,7 @@
       caja: function () { X.cajaSalud(emp, p, calc); U.aviso('Archivo descargado'); },
       imp: function () { avisoFaltan(X.impuestos(emp, p, calc), 'el código de dependiente (CUR)'); }
     };
+    Object.keys(acciones).forEach(function (k) { acciones[k] = conGrupo(acciones[k]); });
     U.$$('[data-g]', cont).forEach(function (bt) { bt.onclick = function () { acciones[bt.dataset.g](); }; });
 
     /* Vista previa en pantalla completa */
@@ -1500,7 +1528,7 @@
         return { titulo: 'Impuestos Nacionales · RC-IVA' + per, vistas: [{ libro: c.wb, aviso: faltanTxt(c.resultado, 'el código de dependiente (CUR)') }], acciones: [accExcel('imp')] };
       }
     };
-    U.$$('[data-ver]', cont).forEach(function (bt) { bt.onclick = function () { Visor.abrir(vistasPrevias[bt.dataset.ver]()); }; });
+    U.$$('[data-ver]', cont).forEach(function (bt) { bt.onclick = conGrupo(function () { Visor.abrir(vistasPrevias[bt.dataset.ver]()); }); });
   };
 
   /* =========================================================

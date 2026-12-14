@@ -1,7 +1,9 @@
 {
-  "version": "27",
-  "fecha": "13/12/2026",
+  "version": "28",
+  "fecha": "14/12/2026",
   "novedades": [
-    "Al compartir el enlace del sistema por WhatsApp, Facebook o Telegram ahora se ve una vista previa con la portada de NUMMEROS, el nombre y una descripción."
+    "Generar archivos: nuevo selector para descargar solo un grupo (por ejemplo, solo Yango).",
+    "Todos los archivos (planilla, boletas, banco, Ministerio, Gestora, Caja, RC-IVA) salen solo con ese grupo y su nombre.",
+    "El grupo elegido se mantiene al cambiar de mes, para sacar varios meses seguidos."
   ]
 }

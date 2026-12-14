@@ -46,7 +46,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 27, desde el 13/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 28, desde el 14/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -131,6 +131,10 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   a `calc` para TODOS los archivos y muestra un aviso con «Quitar filtro y usar todas» (el orden ya es `p.filas`). Aguinaldos: `enPantalla()`
   toma las filas visibles de `#tAg` en el orden de la tabla (archivos y pie; la tabla general avisa con el evento `tabla-filtrada`;
   `data-filtro-total` cambia el texto del aviso). Personal: el Excel usa la lista filtrada y ordenada (`listaPers`).
+- **Solo un grupo en Generar archivos** (versión 28): selector «Todos los grupos / Solo Yango / Solo Junkers…» (`grupoGen`, se recuerda
+  al cambiar de mes). Filtra `calc` para TODOS los archivos (y el mes anterior del resumen de gerencia). Mientras se genera, `X.grupoActivo`
+  pone « - Yango» en los nombres de archivo y «| Grupo Yango» en la barra de los documentos (`encabezado`); `conGrupo` lo deja vacío al terminar.
+  Las planillas cerradas antes de noviembre 2026 usan el grupo actual de cada persona.
 - Se descartó leer capturas con OCR para horas extra (los números salían mal): usar pegar filas o subir Excel.
 
 ## Aguinaldos (desde la versión 19)
