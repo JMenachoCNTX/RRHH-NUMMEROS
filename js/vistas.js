@@ -595,6 +595,7 @@
           var falta = !k.cuenta || !k.cua || !k.fechaNac;
           var retirado = (k.estado || 'ACTIVO') === 'RETIRADO';
           return '<tr data-id="' + k.id + '" style="cursor:pointer"' + (verTodos && retirado ? ' class="fila-retirada"' : '') + '><td class="nombre fija">' + e(nombreSegunOrden(k, filtroPers.orden)) + (falta ? ' <span class="etiqueta borrador" title="Faltan datos (cuenta, CUA o fecha de nacimiento)">Completar</span>' : '') +
+            (k.documentos && k.documentos.length ? ' <span class="etiqueta" title="Documentos guardados en Drive">' + k.documentos.length + ' doc.</span>' : '') +
             (k.terceroActivo === '1' ? ' <span class="etiqueta" title="El banco paga a: ' + e(k.terceroNombre || '') + '">Pago a tercero</span>' : '') +
             '</td><td>' + e(k.ci) + '</td><td>' + e(k.cargo) + '</td><td>' + (k.grupo ? '<span class="etiqueta etiqueta-grupo">' + e(k.grupo) + '</span>' : '<span class="suave">—</span>') + '</td><td>' + U.fecha(k.fechaIngreso) + '</td><td class="num">' + bs(k.sueldoBasico) + '</td><td>' + e(k.banco) +
             '</td><td>' + e(k.cuenta) + '</td><td>' + e(k.cua) + '</td><td><span class="etiqueta ' + (retirado ? (verTodos ? 'retirado-rojo' : 'retirado') : '') + '">' + e(k.estado || 'ACTIVO') + '</span></td></tr>';
@@ -683,6 +684,7 @@
       x.id ? { texto: 'Eliminar', clase: 'btn btn-fantasma', accion: function () {
         U.confirmar('Eliminar trabajador', 'Si la persona dejó de trabajar es mejor marcarla como RETIRADO para conservar su historial. ¿Eliminar de todas formas?', 'Eliminar', function () { D.eliminarEmpleado(x.id); App.refrescar(); }, true);
       } } : null,
+      x.id ? { texto: 'Documentos' + ((D.empleado(x.id) || x).documentos && (D.empleado(x.id) || x).documentos.length ? ' (' + (D.empleado(x.id) || x).documentos.length + ')' : ''), clase: 'btn', accion: function () { Envios.documentos(x.id); return false; } } : null,
       x.id ? { texto: 'Certificado', clase: 'btn', accion: function () { location.hash = '#/certificados/' + x.id; } } : null,
       x.id ? { texto: 'Boletas de pago', clase: 'btn', accion: function () { location.hash = '#/certificados/' + x.id + '/boletas'; } } : null,
       { texto: 'Cancelar', clase: 'btn btn-fantasma' },
@@ -690,6 +692,7 @@
         var f = U.$('#fEmpl', m);
         if (!f.reportValidity()) return false;
         var d = Object.assign({}, x, leerForm(f));
+        var actualK = x.id && D.empleado(x.id); if (actualK) d.documentos = actualK.documentos; // los documentos se suben aparte
         if (!d.apPaterno && !d.apMaterno) { U.aviso('Escribe al menos un apellido', 'error'); return false; }
         var emp = D.empresaActiva();
         d.empresaId = x.empresaId || emp.id;
@@ -1126,6 +1129,7 @@
       ' style="width:auto"> Pagado en efectivo <span class="suave">(no va en el archivo del Banco Ganadero; sí en planilla, boletas, Ministerio, Gestora y Caja)</span></label>';
     var md = U.modal(U.nombreCompleto(x.emp) + ' · ' + nombrePeriodo(p), html, [
       { texto: 'Boleta de pago', clase: 'btn', accion: function () { Doc.imprimir(Doc.boletas(D.empresa(p.empresaId), p, c, [x.fila.empleadoId]), false, 'Boleta de Pago - ' + Calc.MESES[p.mes - 1] + ' ' + p.anio + ' - ' + U.nombreCompleto(x.emp)); } },
+      { texto: 'Enviar boleta', clase: 'btn', accion: function () { Envios.boleta(D.empresa(p.empresaId), p, c, x.fila.empleadoId); return false; } },
       { texto: 'Cerrar', clase: 'btn btn-primario' }], { ancho: true });
     var casEfe = U.$('#pagoEfe', md.el);
     if (casEfe) casEfe.onchange = function () {
@@ -1416,7 +1420,7 @@
       tarjeta('grafico', 'Resumen para gerencia', 'Cuánto se paga, a quién y a qué banco, con gráficos y comparación con el mes anterior. Para aprobar antes de cargar al banco.', ver('ger') + b('gerPdf', 'Imprimir / PDF', 'imprimir', true)) +
       tarjeta('certificado', 'Planilla para auditoría', 'El mismo formato de Excel que pide auditoría cada mes, también en PDF.', ver('aud') + b('audXls', 'Descargar Excel', 'excel', true) + b('audPdf', 'Imprimir / PDF', 'imprimir')) +
       tarjeta('planilla', 'Planilla de sueldos y salarios', 'La planilla oficial con firmas, en hoja horizontal.', ver('pl') + b('plPdf', 'Imprimir / PDF', 'imprimir', true) + b('plXls', 'Excel', 'excel')) +
-      tarjeta('boleta', 'Boletas de pago', 'Dos formas: dos personas por hoja, o en duplicado (la misma boleta 2 veces por hoja: arriba para el trabajador y abajo para la empresa, para recortar).', ver('boletas') + b('boletas', 'Imprimir / PDF', 'imprimir', true) + b('boletasDup', 'Duplicado (trabajador + empresa)', 'imprimir')) +
+      tarjeta('boleta', 'Boletas de pago', 'Dos formas: dos personas por hoja, o en duplicado (la misma boleta 2 veces por hoja: arriba para el trabajador y abajo para la empresa, para recortar).', ver('boletas') + b('boletas', 'Imprimir / PDF', 'imprimir', true) + b('boletasDup', 'Duplicado (trabajador + empresa)', 'imprimir') + b('boletasCorreo', 'Enviar por correo a cada uno', 'correo')) +
       tarjeta('salud', 'Aportes y previsiones', 'Caja de salud, Gestora patronal, indemnización y aguinaldo.', ver('pat') + b('patPdf', 'Imprimir / PDF', 'imprimir', true)) +
       tarjeta('libro', 'Asiento contable', 'Asiento de la planilla listo para el sistema contable.', ver('as') + b('asPdf', 'Imprimir / PDF', 'imprimir', true) + b('asXls', 'Excel', 'excel')) +
       '</div></div>';
@@ -1471,6 +1475,7 @@
       plXls: function () { X.planillaSueldos(emp, p, calc); U.aviso('Archivo descargado'); },
       boletas: function () { Doc.imprimir(Doc.boletas(emp, p, calc), false, X.nombreDoc(X.NOMBRES.boletas, emp, p)); },
       boletasDup: function () { Doc.imprimir(Doc.boletas(emp, p, calc, null, true), false, X.nombreDoc(X.NOMBRES.boletas + ' (duplicado)', emp, p)); },
+      boletasCorreo: function () { Envios.masivo(emp, p, calc); },
       patPdf: function () { Doc.imprimir(Doc.planillaPatronal(emp, p, calc), true, X.nombreDoc(X.NOMBRES.aportes, emp, p)); },
       asPdf: function () { Doc.imprimir(Doc.asiento(emp, p, calc), false, X.nombreDoc(X.NOMBRES.asiento, emp, p)); },
       asXls: function () { X.asiento(emp, p, calc); U.aviso('Archivo descargado'); },
@@ -1806,7 +1811,7 @@
         campo('Fecha del certificado', 'fecha', U.hoyIso(), 'date') +
         campo('¿Mostrar el sueldo?', 'conSueldo', '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí, haber básico'], ['2', 'Sí, promedio de lo ganado (últimos 3 meses)']] }) +
         campo('Texto sobre su desempeño', 'conducta', 'Durante el tiempo de su relación laboral, {trato} ha demostrado responsabilidad, compromiso y capacidad en el ejercicio de sus funciones.', 'textarea', { ancho: true, ayuda: '{trato} se cambia solo por "el Sr. Apellido" o "la Sra. Apellido"' }) +
-        '</form><div class="acciones" style="margin-top:14px"><button class="btn" id="certVer">' + ic('ojo') + 'Ver en grande</button><button class="btn btn-primario" id="certPdf">' + ic('imprimir') + 'Imprimir / PDF</button></div></div>' +
+        '</form><div class="acciones" style="margin-top:14px"><button class="btn" id="certVer">' + ic('ojo') + 'Ver en grande</button><button class="btn btn-primario" id="certPdf">' + ic('imprimir') + 'Imprimir / PDF</button><button class="btn" id="certEnv">' + ic('correo') + 'Enviar (correo / Telegram)</button></div></div>' +
         '<div class="vista-previa" id="certPrev"></div></div>';
     } else {
       h += '<div class="rejilla r2" style="align-items:start"><div class="tarjeta"><form class="form" id="fBol">' +
@@ -1846,6 +1851,10 @@
         Doc.imprimir(Doc.certificado(emp, x.k, { fecha: x.d.fecha, conSueldo: x.d.conSueldo, textoConducta: x.d.conducta }), false, 'Certificado de Trabajo - ' + U.nombreCompleto(x.k));
       };
       U.$('#certPdf', cont).onclick = imprimirCert;
+      U.$('#certEnv', cont).onclick = function () {
+        var x = prev(); if (!x.k) { U.aviso('Elige un trabajador', 'error'); return; }
+        Envios.certificado(emp, x.k, Doc.certificado(emp, x.k, { fecha: x.d.fecha, conSueldo: x.d.conSueldo, textoConducta: x.d.conducta }));
+      };
       U.$('#certVer', cont).onclick = function () {
         var x = prev(); if (!x.k) { U.aviso('Elige un trabajador', 'error'); return; }
         Visor.abrir({ titulo: 'Certificado de trabajo · ' + U.nombreCompleto(x.k), vistas: [{ nombre: 'Certificado', html: Doc.certificado(emp, x.k, { fecha: x.d.fecha, conSueldo: x.d.conSueldo, textoConducta: x.d.conducta }) }],
@@ -1876,7 +1885,7 @@
             (p.estado !== 'cerrada' ? ' <span class="etiqueta borrador">Borrador</span>' : '') + '</span><b>Bs ' + bs(x ? x.r.liquido : 0) + '</b></label>';
         }).join('') + '</div>' +
         '<label class="check-mes" style="margin-top:12px"><input type="checkbox" id="bolDup"' + (dup ? ' checked' : '') + '><span>En duplicado <span class="suave peq">(cada boleta 2 veces por hoja: trabajador y empresa)</span></span><span></span></label>' +
-        '<div class="acciones" style="margin-top:14px"><button class="btn" id="bolVer">' + ic('ojo') + 'Ver en grande</button><button class="btn btn-primario" id="bolPdf">' + ic('imprimir') + 'Imprimir / PDF</button></div>';
+        '<div class="acciones" style="margin-top:14px"><button class="btn" id="bolVer">' + ic('ojo') + 'Ver en grande</button><button class="btn btn-primario" id="bolPdf">' + ic('imprimir') + 'Imprimir / PDF</button><button class="btn" id="bolEnv">' + ic('correo') + 'Enviar (correo / Telegram)</button></div>';
       U.$$('[data-ult]', caja).forEach(function (b) { b.onclick = function () { marcados = meses.slice(0, +b.dataset.ult).map(function (p) { return p.id; }); pintar(); }; });
       U.$$('input[type=checkbox]', caja).forEach(function (c) {
         c.onchange = function () { marcados = U.$$('input[type=checkbox]:checked', caja).map(function (z) { return z.value; }); pintar(); };
@@ -1891,6 +1900,10 @@
         Doc.imprimir(Doc.boletasPersona(emp, id, l, dup), false, 'Boletas de Pago' + (dup ? ' (duplicado)' : '') + ' - ' + U.nombreCompleto(k) + ' - ' + rango);
       };
       U.$('#bolPdf', caja).onclick = imprimirBol;
+      U.$('#bolEnv', caja).onclick = function () {
+        var l = elegidas(id); if (!l.length) { U.aviso('Marca al menos un mes', 'error'); return; }
+        Envios.boletasPersona(emp, k, l, dup);
+      };
       U.$('#bolVer', caja).onclick = function () {
         var l = elegidas(id); if (!l.length) { U.aviso('Marca al menos un mes', 'error'); return; }
         Visor.abrir({ titulo: 'Boletas de pago · ' + U.nombreCompleto(k), vistas: [{ nombre: 'Boletas', html: Doc.boletasPersona(emp, id, l, dup) }],
