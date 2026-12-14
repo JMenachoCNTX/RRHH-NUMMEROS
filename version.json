@@ -1,9 +1,9 @@
 {
-  "version": "29",
+  "version": "30",
   "fecha": "14/12/2026",
   "novedades": [
-    "Aguinaldos: nueva pestaña «Sueldos y provisión» con todas las personas del año (activas y retiradas), el total ganado de los 12 meses y la provisión del 8,33 % de cada mes.",
-    "Diciembre (sin planilla) se llena con el promedio de septiembre a noviembre para los activos, en cursiva.",
-    "Filtro por grupo (por ejemplo, solo Yango), Excel con fórmulas y opción para asignar el grupo a quien no lo tiene."
+    "Ficha del trabajador en pestañas: Datos personales, Trabajo, Pago y banco, Seguridad social y Notas.",
+    "«Pago a un tercero autorizado» queda oculto y solo se abre al elegir «Sí».",
+    "Nuevo: documentos de cada trabajador (finiquito, contrato…) y envío de boletas y certificados por correo o Telegram (se activa al conectar Google)."
   ]
 }

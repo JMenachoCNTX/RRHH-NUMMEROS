@@ -662,8 +662,9 @@
       campo('Banco', 'banco', x.banco, 'select', { opciones: bancos }) + campo('N° de cuenta', 'cuenta', x.cuenta) +
       '</div></fieldset>' +
       '<fieldset class="ancho"><legend>Pago a un tercero autorizado</legend>' +
-      '<p class="suave peq" style="margin-bottom:10px">Solo si el trabajador autorizó por escrito que su sueldo se deposite a otra persona. Estos datos se usan <b>únicamente en el Excel del Banco Ganadero</b>; boletas, planillas, certificados y entidades siguen con los datos del trabajador.</p><div class="form">' +
+      '<p class="suave peq" style="margin-bottom:10px" data-ayuda-tercero' + (x.terceroActivo === '1' ? '' : ' hidden') + '>Solo si el trabajador autorizó por escrito que su sueldo se deposite a otra persona. Estos datos se usan <b>únicamente en el Excel del Banco Ganadero</b>; boletas, planillas, certificados y entidades siguen con los datos del trabajador.</p><div class="form">' +
       campo('¿Pagar a un tercero?', 'terceroActivo', x.terceroActivo || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí, con autorización']] }) +
+      '</div><div class="form" id="terceroCampos" style="margin-top:12px"' + (x.terceroActivo === '1' ? '' : ' hidden') + '>' +
       campo('Nombre completo del tercero', 'terceroNombre', x.terceroNombre, 'text', { ph: 'Como figura en su cuenta' }) +
       campo('CI del tercero', 'terceroCi', x.terceroCi) +
       campo('Banco del tercero', 'terceroBanco', x.terceroBanco, 'select', { opciones: bancos }) +
@@ -680,7 +681,7 @@
       campo('Clasificación laboral (Ministerio)', 'clasificacion', x.clasificacion || '4') + campo('Modalidad de contrato (Ministerio)', 'modalidad', x.modalidad || '1') +
       campo('Tipo de contrato (Ministerio)', 'tipoContrato', x.tipoContrato || '1') + campo('Sucursal (Ministerio)', 'sucursal', x.sucursal || '1') +
       '</div></fieldset>' + campo('Notas', 'notas', x.notas, 'textarea', { ancho: true }) + '</form>';
-    U.modal(x.id ? U.nombreCompleto(x) : 'Nuevo trabajador', html, [
+    var mdEmpl = U.modal(x.id ? U.nombreCompleto(x) : 'Nuevo trabajador', html, [
       x.id ? { texto: 'Eliminar', clase: 'btn btn-fantasma', accion: function () {
         U.confirmar('Eliminar trabajador', 'Si la persona dejó de trabajar es mejor marcarla como RETIRADO para conservar su historial. ¿Eliminar de todas formas?', 'Eliminar', function () { D.eliminarEmpleado(x.id); App.refrescar(); }, true);
       } } : null,
@@ -690,6 +691,8 @@
       { texto: 'Cancelar', clase: 'btn btn-fantasma' },
       { texto: 'Guardar', clase: 'btn btn-primario', accion: function (m) {
         var f = U.$('#fEmpl', m);
+        var malo = U.$(':invalid', f);
+        if (malo && f._verPest) f._verPest(malo);
         if (!f.reportValidity()) return false;
         var d = Object.assign({}, x, leerForm(f));
         var actualK = x.id && D.empleado(x.id); if (actualK) d.documentos = actualK.documentos; // los documentos se suben aparte
@@ -704,6 +707,29 @@
         if (alGuardar) alGuardar(d);
       } }
     ].filter(Boolean), { ancho: true });
+    pestanasEmpleado(U.$('#fEmpl', mdEmpl.el));
+  }
+  /* Ventana del trabajador en subpestañas (versión 30): Datos personales · Trabajo · Pago y banco · Seguridad social · Notas.
+     El bloque «Pago a un tercero» solo se abre al elegir «Sí». Al guardar, si falta un dato, se muestra su pestaña. */
+  function pestanasEmpleado(f) {
+    if (!f) return;
+    var fs = U.$$(':scope > fieldset', f), notas = U.$('[name="notas"]', f);
+    var notasCampo = notas ? notas.closest('label, .campo') : null;
+    var grupos = [['Datos personales', [fs[0]]], ['Trabajo', [fs[1]]], ['Pago y banco', [fs[2], fs[3]]], ['Seguridad social', [fs[4]]], ['Notas', [notasCampo]]]
+      .map(function (g) { return [g[0], g[1].filter(Boolean)]; }).filter(function (g) { return g[1].length; });
+    var barra = document.createElement('div');
+    barra.className = 'pestanas ancho'; barra.setAttribute('role', 'tablist'); barra.style.cssText = 'margin:0 0 6px;grid-column:1/-1;flex-wrap:wrap';
+    barra.innerHTML = grupos.map(function (g, n) { return '<button type="button" role="tab" data-pe="' + n + '" aria-selected="' + (n === 0) + '">' + g[0] + '</button>'; }).join('');
+    f.insertBefore(barra, f.firstChild);
+    var ver = function (n) {
+      grupos.forEach(function (g, i) { g[1].forEach(function (el) { el.hidden = i !== n; }); });
+      U.$$('[data-pe]', barra).forEach(function (b) { b.setAttribute('aria-selected', String(+b.dataset.pe === n)); });
+    };
+    U.$$('[data-pe]', barra).forEach(function (b) { b.onclick = function () { ver(+b.dataset.pe); }; });
+    f._verPest = function (el) { grupos.forEach(function (g, i) { if (g[1].some(function (c) { return c.contains(el); })) ver(i); }); };
+    ver(0);
+    var sel = U.$('[name="terceroActivo"]', f), bloque = U.$('#terceroCampos', f), ayuda = U.$('[data-ayuda-tercero]', f);
+    if (sel && bloque) sel.addEventListener('change', function () { var si = sel.value === '1'; bloque.hidden = !si; if (ayuda) ayuda.hidden = !si; });
   }
   V.formEmpleado = formEmpleado;
 
