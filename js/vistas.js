@@ -1535,9 +1535,100 @@
      AGUINALDOS
      ========================================================= */
   var anioAg = null, aguiMano = {}, aguiPago = {}, provGrupo = '';
+  /* ---------- Aguinaldos → subpestaña «Sueldos y provisión» (versión 29) ----------
+     Por persona del año (activas y retiradas, de las planillas + personal activo): 12 columnas de total ganado y 12 de provisión
+     8,33 %. Diciembre sin planilla: para los ACTIVOS se llena con el promedio sep–oct–nov (el mismo del aguinaldo) y su provisión
+     con ese monto × 8,33 % (marcado como estimado); los retirados quedan vacíos. No cambia ningún cálculo: solo lee
+     D.provisionAguinaldos. Filtro de grupo (incluye «Sin grupo», donde se puede asignar el grupo a quien no lo tiene). */
+  var detGrupo = null;
+  function aguiDetalle(cont, emp, pestHtml) {
+    var datos = D.provisionAguinaldos(emp.id, anioAg), MES = Calc.MESES, r2 = Calc.r2;
+    var pct = Calc.num((D.config() || {}).provAguinaldo) || 8.33;
+    var grupos = [];
+    datos.personas.forEach(function (x) { var g = String(x.grupo || '').trim() || 'Sin grupo'; if (grupos.indexOf(g) < 0) grupos.push(g); });
+    grupos.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
+    if (detGrupo === null) detGrupo = grupos.indexOf('Yango') >= 0 ? 'Yango' : '';
+    if (detGrupo && grupos.indexOf(detGrupo) < 0) detGrupo = '';
+    var hayDic = datos.meses[11] && datos.meses[11].hay;
+    var filas = datos.personas.filter(function (x) { return !detGrupo || (String(x.grupo || '').trim() || 'Sin grupo') === detGrupo; }).map(function (x) {
+      var g = [], pr = [], est = false;
+      for (var m = 1; m <= 12; m++) {
+        var gv = x.ganado[m], pv = x.prov[m];
+        if (m === 12 && !hayDic && !x.retirado && gv === undefined) { gv = r2(x.a.promedio); pv = r2(gv * pct / 100); est = true; }
+        g.push(gv === undefined ? null : gv); pr.push(pv === undefined ? null : pv);
+      }
+      var sum = function (l) { return r2(l.reduce(function (s, v) { return s + (v || 0); }, 0)); };
+      var tg = sum(g), tp = sum(pr);
+      return { x: x, ganado: g, prov: pr, dicEst: est, totalGanado: tg, totalProv: tp, aguinaldo: x.aguinaldo, dif: r2(tp - x.aguinaldo) };
+    });
+    var celda = function (v, est) { return v === null ? '<td class="num suave">—</td>' : '<td class="num"' + (est ? ' title="Estimado: promedio de septiembre, octubre y noviembre" style="font-style:italic;color:var(--acento)"' : '') + '>' + bs(v) + '</td>'; };
+    var sinGrupo = datos.personas.filter(function (x) { return !String(x.grupo || '').trim(); }).length;
+    var nombresGrupo = D.grupos(emp.id);
+    var h = pestHtml + '<div class="tarjeta-cab"><div><span class="kicker">' + e(emp.razonSocial) + '</span><h2 style="font-size:30px">Sueldos y provisión ' + anioAg + '</h2>' +
+      '<p class="suave">Todas las personas que trabajaron en ' + anioAg + ' (activas y retiradas): total ganado de cada mes y provisión del ' + String(pct).replace('.', ',') + ' % para el aguinaldo.</p></div>' +
+      '<div class="acciones"><select id="anioAgD" style="width:100px">' + opcionesAnio(anioAg) + '</select></div></div>' +
+      (hayDic ? '' : '<div class="alerta" style="margin-bottom:14px"><span><b>Diciembre todavía no tiene planilla.</b> Para las personas <b>activas</b> se llena con el promedio de septiembre, octubre y noviembre (el mismo del aguinaldo), en <i style="color:var(--acento)">cursiva</i>. Los retirados quedan vacíos.</span></div>') +
+      '<div class="tarjeta" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">' +
+      '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Grupo <select id="detGrupo" style="width:150px"><option value="">Todos</option>' +
+      grupos.map(function (g) { return '<option' + (g === detGrupo ? ' selected' : '') + '>' + e(g) + '</option>'; }).join('') + '</select></label>' +
+      (sinGrupo ? '<span class="suave">' + sinGrupo + (sinGrupo === 1 ? ' persona no tiene grupo' : ' personas no tienen grupo') + ': elige «Sin grupo» y asígnaselo en la columna Grupo.</span>' : '') +
+      '<span style="flex:1"></span><button class="btn btn-primario" id="detXls">' + ic('excel') + 'Descargar Excel</button></div>' +
+      '<div class="tabla-caja" style="max-height:70vh"><table class="tabla" id="tDet" data-filtro-total><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Estado</th><th>Ingreso</th><th>Retiro</th>' +
+      MES.map(function (m) { return '<th class="num">Ganado ' + m.slice(0, 3) + '</th>'; }).join('') + '<th class="num destacado">Total ganado</th>' +
+      MES.map(function (m) { return '<th class="num">Prov. ' + m.slice(0, 3) + '</th>'; }).join('') + '<th class="num destacado">Total provisión</th><th class="num">Aguinaldo</th><th class="num">Provisión − aguinaldo</th></tr></thead><tbody>' +
+      (filas.length ? filas.map(function (f, i) {
+        var x = f.x, gr = String(x.grupo || '').trim();
+        var celGr = gr ? e(gr) : '<select data-asig="' + e(x.id) + '" style="width:110px"><option value="">Sin grupo</option>' + nombresGrupo.map(function (g) { return '<option>' + e(g) + '</option>'; }).join('') + '</select>';
+        return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(x.emp)) + '</td><td>' + celGr + '</td><td>' + (x.retirado ? 'Retirado' : 'Activo') + '</td><td>' + U.fecha(x.emp.fechaIngreso) + '</td><td>' + (x.emp.fechaRetiro ? U.fecha(x.emp.fechaRetiro) : '') + '</td>' +
+          f.ganado.map(function (v, j) { return celda(v, j === 11 && f.dicEst); }).join('') + '<td class="num destacado"><b>' + bs(f.totalGanado) + '</b></td>' +
+          f.prov.map(function (v, j) { return celda(v, j === 11 && f.dicEst); }).join('') + '<td class="num destacado"><b>' + bs(f.totalProv) + '</b></td>' +
+          '<td class="num">' + (f.aguinaldo ? bs(f.aguinaldo) : '<span class="suave" title="Menos de 3 meses">No corresponde</span>') + '</td><td class="num"' + (f.dif < -0.005 ? ' style="color:var(--error)"' : '') + '>' + bs(f.dif) + '</td></tr>';
+      }).join('') : '<tr><td colspan="33" class="suave">No hay personas en este grupo.</td></tr>') +
+      '</tbody><tfoot id="detPie"></tfoot></table></div>' +
+      '<p class="suave" style="margin-top:10px">La provisión de cada mes sale de cada planilla (total ganado × ' + String(pct).replace('.', ',') + ' %). El aguinaldo no es exactamente la suma de las provisiones: se calcula con el promedio de septiembre a noviembre × el tiempo trabajado; por eso puede haber una diferencia pequeña. ' +
+      'En los retirados, el aguinaldo ya se pagó en el finiquito.</p>';
+    cont.innerHTML = h;
+    /* Filas en el orden y con el filtro de la tabla (pie y Excel salen así) */
+    var enPantalla = function () {
+      return U.$$('#tDet tbody tr[data-i]', cont).filter(function (tr) { return !tr.hidden; }).map(function (tr) { return filas[+tr.dataset.i]; });
+    };
+    var totales = function (l) {
+      var t = { g: [], p: [], tg: 0, tp: 0, ag: 0, dif: 0 };
+      for (var j = 0; j < 12; j++) { t.g.push(r2(l.reduce(function (s, f) { return s + (f.ganado[j] || 0); }, 0))); t.p.push(r2(l.reduce(function (s, f) { return s + (f.prov[j] || 0); }, 0))); }
+      l.forEach(function (f) { t.tg += f.totalGanado; t.tp += f.totalProv; t.ag += f.aguinaldo; t.dif += f.dif; });
+      t.tg = r2(t.tg); t.tp = r2(t.tp); t.ag = r2(t.ag); t.dif = r2(t.dif); return t;
+    };
+    var pie = function () {
+      var l = enPantalla(), t = totales(l), act = l.filter(function (f) { return !f.x.retirado; }).length;
+      U.$('#detPie', cont).innerHTML = '<tr><td class="fija" colspan="5">TOTAL · ' + l.length + ' (' + act + ' activos, ' + (l.length - act) + ' retirados)</td>' +
+        t.g.map(function (v) { return '<td class="num">' + bs(v) + '</td>'; }).join('') + '<td class="num destacado">' + bs(t.tg) + '</td>' +
+        t.p.map(function (v) { return '<td class="num">' + bs(v) + '</td>'; }).join('') + '<td class="num destacado">' + bs(t.tp) + '</td><td class="num">' + bs(t.ag) + '</td><td class="num">' + bs(t.dif) + '</td></tr>';
+    };
+    pie();
+    U.$('#tDet', cont).addEventListener('tabla-filtrada', pie);
+    U.$('#anioAgD', cont).onchange = function (ev) { anioAg = +ev.target.value; V.aguinaldos(cont); };
+    U.$('#detGrupo', cont).onchange = function (ev) { detGrupo = ev.target.value; V.aguinaldos(cont); };
+    U.$$('[data-asig]', cont).forEach(function (s) {
+      s.onchange = function () {
+        var k = D.empleado(s.dataset.asig); if (!k || !s.value) return;
+        k.grupo = s.value; D.guardarEmpleado(k); U.aviso(U.nombreCompleto(k) + ': grupo ' + s.value); V.aguinaldos(cont);
+      };
+    });
+    U.$('#detXls', cont).onclick = function () {
+      var l = enPantalla(); if (!l.length) { U.aviso('No hay filas para descargar'); return; }
+      X.sueldosProvision(emp, anioAg, l, totales(l), detGrupo, pct, !hayDic); U.aviso('Archivo descargado');
+    };
+  }
+  var agPest = 'calc';
   V.aguinaldos = function (cont) {
     var emp = D.empresaActiva(); if (!emp) { cont.innerHTML = sinEmpresa(); return; }
     anioAg = anioAg || hoy.getFullYear();
+    var pestHtml = '<div class="pestanas" style="margin:0 0 16px" role="tablist">' +
+      [['calc', 'Cálculo del aguinaldo'], ['det', 'Sueldos y provisión ' + anioAg]].map(function (t) {
+        return '<button role="tab" data-agp="' + t[0] + '" aria-selected="' + (agPest === t[0]) + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+    var unirPest = function () { U.$$('[data-agp]', cont).forEach(function (b) { b.onclick = function () { agPest = b.dataset.agp; V.aguinaldos(cont); }; }); };
+    if (agPest === 'det') { aguiDetalle(cont, emp, pestHtml); unirPest(); return; }
     var clave = emp.id + '-' + anioAg, hoyI = U.hoyIso();
     var pago = aguiPago[clave] = aguiPago[clave] || {
       fecha: hoyI >= anioAg + '-12-01' && hoyI <= anioAg + '-12-20' ? hoyI : anioAg + '-12-18', glosa: 'Aguinaldo ' + anioAg };
@@ -1612,7 +1703,7 @@
           '<td class="num" data-o="p">' + bs(f.a.promedio) + '</td><td class="num" data-o="m">' + f.a.meses + '</td><td class="num" data-o="d">' + f.a.dias + '</td><td class="num destacado" data-o="a">' + celdaAg(f) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="suave">No hay personal activo en esta empresa.</td></tr>') +
       '</tbody><tfoot id="agPie">' + pieAg(true) + '</tfoot></table></div>';
-    cont.innerHTML = h;
+    cont.innerHTML = pestHtml + h; unirPest();
     U.$('#anioAg', cont).onchange = function (ev) { anioAg = +ev.target.value; V.aguinaldos(cont); };
     U.$('#tAg', cont).addEventListener('tabla-filtrada', function () { U.$('#agPie', cont).innerHTML = pieAg(); });
     U.$('#agFecha', cont).onchange = function (ev) { pago.fecha = ev.target.value; };

@@ -1,9 +1,9 @@
 {
-  "version": "28",
+  "version": "29",
   "fecha": "14/12/2026",
   "novedades": [
-    "Generar archivos: nuevo selector para descargar solo un grupo (por ejemplo, solo Yango).",
-    "Todos los archivos (planilla, boletas, banco, Ministerio, Gestora, Caja, RC-IVA) salen solo con ese grupo y su nombre.",
-    "El grupo elegido se mantiene al cambiar de mes, para sacar varios meses seguidos."
+    "Aguinaldos: nueva pestaña «Sueldos y provisión» con todas las personas del año (activas y retiradas), el total ganado de los 12 meses y la provisión del 8,33 % de cada mes.",
+    "Diciembre (sin planilla) se llena con el promedio de septiembre a noviembre para los activos, en cursiva.",
+    "Filtro por grupo (por ejemplo, solo Yango), Excel con fórmulas y opción para asignar el grupo a quien no lo tiene."
   ]
 }
