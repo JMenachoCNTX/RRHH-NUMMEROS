@@ -701,9 +701,8 @@
         d.empresaId = x.empresaId || emp.id;
         var dup = D.empleadoPorCi(d.ci, d.empresaId);
         if (dup && dup.id !== x.id) { U.aviso('Ya existe un trabajador con ese CI', 'error'); return false; }
-        if (d.estado === 'RETIRADO' && !d.fechaRetiro) { U.aviso('Indica la fecha de retiro', 'error'); return false; }
         if (d.terceroActivo === '1' && (!d.terceroNombre || !d.terceroCi || !d.terceroBanco || !d.terceroCuenta)) { U.aviso('Completa nombre, CI, banco y cuenta del tercero autorizado', 'error'); return false; }
-        D.guardarEmpleado(d); App.refrescar(); U.aviso('Datos guardados');
+        D.guardarEmpleado(d); App.refrescar(); U.aviso(d.estado === 'RETIRADO' && !d.fechaRetiro ? 'Datos guardados. Falta la fecha de retiro: complétala cuando la tengas (sin ella no entra en planillas nuevas).' : 'Datos guardados');
         if (alGuardar) alGuardar(d);
       } }
     ].filter(Boolean), { ancho: true });

@@ -1,9 +1,8 @@
 {
-  "version": "31",
+  "version": "32",
   "fecha": "14/12/2026",
   "novedades": [
-    "Ahora se entra con el usuario del Panel de CONTAX (mismo correo y contraseña). El acceso con Google sigue disponible por ahora.",
-    "Los permisos se dan en Panel → Usuarios → columna RRHH: Administrador o Solo lectura (para auditoría: ve y descarga, no cambia nada).",
-    "Documentos de cada trabajador en Google Drive y envío de boletas y certificados por correo ya funcionan (para administradores que entran con el Panel)."
+    "Ya se puede guardar a un trabajador retirado aunque falte la fecha de retiro: solo sale un aviso para completarla después.",
+    "Los retirados sin fecha no entran en planillas nuevas hasta que se les ponga la fecha."
   ]
 }
