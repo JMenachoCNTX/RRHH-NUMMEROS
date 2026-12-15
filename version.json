@@ -1,8 +1,7 @@
 {
-  "version": "38",
+  "version": "39",
   "fecha": "15/12/2026",
   "novedades": [
-    "Botones con el estilo de la web de NUMMEROS y movimiento al cambiar de pantalla, abrir ventanas y pestañas.",
-    "Aguinaldos → Sueldos y provisión: cada mes muestra «Total ganado» y al lado «Prov.»; los retirados salen en rojo (también en el Excel)."
+    "Sueldos y provisión: mientras diciembre no tenga planilla, su columna dice «Prom. (Sep, Oct, Nov)» en vez de «Total ganado» (también en el Excel)."
   ]
 }

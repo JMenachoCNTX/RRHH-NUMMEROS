@@ -468,7 +468,7 @@
     var TG = G0 + 24, TP = TG + 1, AG = TP + 1, DF = AG + 1, OB = DF + 1;
     var fijas = ['Nro', 'Nombre completo', 'CI', 'Grupo', 'Estado', 'Fecha ingreso', 'Fecha retiro'];
     var cab1 = fijas.slice(), cab2 = fijas.map(function () { return ''; });
-    MES.forEach(function (m) { cab1.push(m.toUpperCase(), ''); cab2.push('Total ganado', 'Prov.'); });
+    MES.forEach(function (m, j) { cab1.push(m.toUpperCase(), ''); cab2.push(j === 11 && dicEstimado ? 'Prom. (Sep, Oct, Nov)' : 'Total ganado', 'Prov.'); });
     ['TOTAL GANADO', 'TOTAL PROVISIÓN', 'Aguinaldo', 'Provisión − aguinaldo', 'Observación'].forEach(function (t) { cab1.push(t); cab2.push(''); });
     var titulo = [['SUELDOS (TOTAL GANADO) Y PROVISIÓN DE AGUINALDO ' + String(pct).replace('.', ',') + ' % — GESTIÓN ' + anio + (grupo ? ' — GRUPO ' + U.mayus(grupo) : '')],
       [U.mayus(empresa.razonSocial)],

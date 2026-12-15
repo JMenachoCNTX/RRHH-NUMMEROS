@@ -53,7 +53,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 38, desde el 15/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 39, desde el 15/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -180,6 +180,6 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   y su provisión × 8,33 %, en cursiva; retirados vacío. Filtro de grupo (`detGrupo`, por defecto Yango) y selector para asignar grupo a quien no tiene
   (guarda en Personal). Pie y Excel (`X.sueldosProvision`, con fórmulas SUMA) siguen el filtro y orden de la tabla. No cambia ningún cálculo.
 - **Versión 38**: en «Sueldos y provisión» cada mes tiene 2 columnas (título del mes arriba, «Total ganado | Prov.» abajo) y los retirados van
-  en rojo (`tr.fila-retirada`); el Excel `X.sueldosProvision` sigue el mismo orden (meses combinados, SUMA salteada). `hojasCab` en `vistas.js` deja
+  en rojo (`tr.fila-retirada`); el Excel `X.sueldosProvision` sigue el mismo orden (meses combinados, SUMA salteada). Versión 39: sin planilla de diciembre, su título dice «Prom. (Sep, Oct, Nov)» (pantalla y Excel). `hojasCab` en `vistas.js` deja
   ordenar/filtrar tablas con 2 filas de títulos (arriba solo rowspan o colspan).
 - `.contenido` sin ancho máximo (usa toda la pantalla) desde la versión 22. Verificado con el finiquito real (3.780 × 8/12 = 2.520).

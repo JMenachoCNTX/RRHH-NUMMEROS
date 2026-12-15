@@ -1601,7 +1601,7 @@
       '<div class="tabla-caja" style="max-height:70vh"><table class="tabla cab2" id="tDet" data-filtro-total><thead><tr><th class="fija" rowspan="2">Trabajador</th><th rowspan="2">Grupo</th><th rowspan="2">Estado</th><th rowspan="2">Ingreso</th><th rowspan="2">Retiro</th>' +
       MES.map(function (m) { return '<th class="mes-cab" colspan="2">' + m + '</th>'; }).join('') +
       '<th class="num destacado" rowspan="2">Total ganado</th><th class="num destacado" rowspan="2">Total provisión</th><th class="num" rowspan="2">Aguinaldo</th><th class="num" rowspan="2">Provisión − aguinaldo</th></tr><tr>' +
-      MES.map(function () { return '<th class="num mes-ini">Total ganado</th><th class="num">Prov.</th>'; }).join('') + '</tr></thead><tbody>' +
+      MES.map(function (m, j) { return '<th class="num mes-ini"' + (j === 11 && !hayDic ? ' title="Diciembre todavía no tiene planilla: se usa el promedio de septiembre, octubre y noviembre">Prom. (Sep, Oct, Nov)' : '>Total ganado') + '</th><th class="num">Prov.</th>'; }).join('') + '</tr></thead><tbody>' +
       (filas.length ? filas.map(function (f, i) {
         var x = f.x, gr = String(x.grupo || '').trim();
         var celGr = gr ? e(gr) : '<select data-asig="' + e(x.id) + '" style="width:110px"><option value="">Sin grupo</option>' + nombresGrupo.map(function (g) { return '<option>' + e(g) + '</option>'; }).join('') + '</select>';
