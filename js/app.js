@@ -35,6 +35,8 @@
     var t = D.tema();
     if (t === 'claro' || t === 'oscuro') document.documentElement.setAttribute('data-tema', t);
     else document.documentElement.removeAttribute('data-tema');
+    var osc = t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+    var b = document.getElementById('btnTema'); if (b) { b.setAttribute('aria-checked', String(osc)); b.title = osc ? 'Modo oscuro encendido: clic para apagarlo' : 'Modo oscuro apagado: clic para encenderlo'; }
   }
 
   function navegar() {

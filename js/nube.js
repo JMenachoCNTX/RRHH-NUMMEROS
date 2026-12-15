@@ -60,11 +60,16 @@
   function pantallaAcceso(html) {
     var el = $('#acceso');
     if (!el) { el = document.createElement('div'); el.id = 'acceso'; el.className = 'acceso'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="acceso-caja">' +
+    el.innerHTML = '<aside class="acceso-foto"><div class="af-txt">' +
+      '<img class="af-logo" src="assets/logos/nummeros-logotipo-horizontal-blanco.svg" alt="NUMMEROS">' +
+      '<span class="af-kicker">Recursos Humanos</span><h1>Tu equipo, sus sueldos y todos sus papeles en un solo lugar.</h1>' +
+      '<ul class="af-lista"><li>Planillas de sueldos con las reglas de Bolivia</li><li>Boletas, certificados y finiquitos en PDF</li><li>Archivos para banco, Gestora, Caja, Ministerio e Impuestos</li></ul>' +
+      '<p class="af-slogan">Sistemas a la medida de tu empresa.</p></div></aside>' +
+      '<section class="acceso-lado"><div class="acceso-caja">' +
       '<img class="acceso-logo" src="assets/logos/nummeros-logotipo-horizontal-principal.svg" alt="NUMMEROS">' +
       '<p class="acceso-sub">Recursos Humanos y planillas de sueldos</p>' + html +
       '<div class="acceso-pie"><small>Servicio contable</small><img src="assets/logos/contax-horizontal-color.svg" alt="CONTAX"></div>' +
-      '<small class="version-app" data-version></small></div>';
+      '<small class="version-app" data-version></small></div></section>';
     el.hidden = false;
     document.body.classList.add('sin-sesion');
     if (global.VersionApp) VersionApp.pintar();

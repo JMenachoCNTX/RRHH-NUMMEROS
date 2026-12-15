@@ -53,7 +53,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 33, desde el 14/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 34, desde el 14/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -144,7 +144,11 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   Las planillas cerradas antes de noviembre 2026 usan el grupo actual de cada persona.
 - **Ficha del trabajador en subpestañas** (versión 30, `pestanasEmpleado` en `vistas.js`): Datos personales · Trabajo · Pago y banco · Seguridad social · Notas.
   El bloque del tercero (`#terceroCampos`) se abre con el botón «+ Pagar a un tercero autorizado» (`#btnTercero`, campo oculto `terceroActivo`).
-  Seguridad social separada en bloques: SIN (RC-IVA) · Gestora · Caja de Salud · Ministerio de Trabajo (versión 33). Inicio: solo la imagen grande. Al guardar, si falta un dato obligatorio se abre su pestaña.
+  Cerrado, el tercero muestra SOLO el botón (`fieldset.tercero.cerrado`, sin borde ni título). Seguridad social: 4 recuadros (fieldsets) propios:
+  SIN (RC-IVA) · Gestora · Caja de Salud · Ministerio de Trabajo (versión 34). Inicio: solo la imagen grande.
+- **Ingreso (versión 34)**: pantalla dividida: foto `los-cuatro-oscuro.jpg` con textos de RRHH a la izquierda; a la derecha fondo con el patrón de la N
+  (isotipo en SVG dentro del CSS) y la tarjeta blanca (siempre clara). En celular solo la tarjeta. Modo oscuro = interruptor `#btnTema.interruptor`
+  (`role=switch`, `aria-checked` lo pone `aplicarTema` en `app.js`). Regla global `[hidden] { display: none !important; }`. Al guardar, si falta un dato obligatorio se abre su pestaña.
 - **Documentos y envíos** (versión 30, `js/puente.js` + `js/envios.js`): documentos de cada trabajador en el Drive de info@contaxbolivia.com
   (`empleado.documentos`), boletas/certificados en PDF real (html2canvas + jsPDF en `vendor/`, se cargan al usarlos) por correo o «Compartir».
   Desde la versión 31 usa el puente del Panel (no hay Apps Script propio); solo para administradores que entraron con el Panel.

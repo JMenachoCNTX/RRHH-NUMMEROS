@@ -634,29 +634,27 @@
       '<fieldset class="ancho"><legend>Pago y banco</legend><div class="form">' +
       campo('Banco', 'banco', x.banco, 'select', { opciones: bancos }) + campo('N° de cuenta', 'cuenta', x.cuenta) +
       '</div></fieldset>' +
-      '<fieldset class="ancho"><legend>Pago a un tercero autorizado</legend>' +
-      '<p class="suave peq" style="margin-bottom:10px" data-ayuda-tercero' + (x.terceroActivo === '1' ? '' : ' hidden') + '>Solo si el trabajador autorizó por escrito que su sueldo se deposite a otra persona. Estos datos se usan <b>únicamente en el Excel del Banco Ganadero</b>; boletas, planillas, certificados y entidades siguen con los datos del trabajador.</p><div class="form">' +
+      '<fieldset class="ancho tercero' + (x.terceroActivo === '1' ? '' : ' cerrado') + '" id="terceroCaja"><legend' + (x.terceroActivo === '1' ? '' : ' hidden') + '>Pago a un tercero autorizado</legend>' +
       '<input type="hidden" name="terceroActivo" value="' + (x.terceroActivo === '1' ? '1' : '0') + '">' +
-      '<div class="ancho"><button type="button" class="btn btn-sm" id="btnTercero">' + (x.terceroActivo === '1' ? 'Quitar pago a tercero' : '+ Pagar a un tercero autorizado') + '</button>' +
-      '<span class="suave peq" id="terceroEstado" style="margin-left:10px">' + (x.terceroActivo === '1' ? 'Activo: el banco paga al tercero.' : 'No: se paga al trabajador.') + '</span></div>' +
-      '</div><div class="form" id="terceroCampos" style="margin-top:12px"' + (x.terceroActivo === '1' ? '' : ' hidden') + '>' +
+      '<button type="button" class="btn btn-sm" id="btnTercero">' + (x.terceroActivo === '1' ? 'Quitar pago a tercero' : '+ Pagar a un tercero autorizado') + '</button>' +
+      '<p class="suave peq" style="margin:12px 0 10px" data-ayuda-tercero' + (x.terceroActivo === '1' ? '' : ' hidden') + '>Solo si el trabajador autorizó por escrito que su sueldo se deposite a otra persona. Estos datos se usan <b>únicamente en el Excel del Banco Ganadero</b>; boletas, planillas, certificados y entidades siguen con los datos del trabajador.</p>' +
+      '<div class="form" id="terceroCampos"' + (x.terceroActivo === '1' ? '' : ' hidden') + '>' +
       campo('Nombre completo del tercero', 'terceroNombre', x.terceroNombre, 'text', { ph: 'Como figura en su cuenta' }) +
       campo('CI del tercero', 'terceroCi', x.terceroCi) +
       campo('Banco del tercero', 'terceroBanco', x.terceroBanco, 'select', { opciones: bancos }) +
       campo('N° de cuenta del tercero', 'terceroCuenta', x.terceroCuenta) +
       campo('Respaldo', 'terceroRespaldo', x.terceroRespaldo, 'text', { ph: 'Ej. Carta de autorización del 15/03/2025', ancho: true }) +
       '</div></fieldset>' +
-      '<fieldset class="ancho"><legend>Seguridad social e impuestos</legend>' +
-      '<h4 class="sub-ss">Impuestos Nacionales (SIN) · RC-IVA</h4><div class="form">' +
+      '<fieldset class="ancho"><legend>Impuestos Nacionales (SIN) · RC-IVA</legend><div class="form">' +
       campo('Código dependiente RC-IVA (CUR)', 'codDependiente', x.codDependiente, 'text', { ayuda: 'Código del F-110 (ej. 1234567010)' }) +
-      '</div><h4 class="sub-ss">Gestora Pública (AFP)</h4><div class="form">' +
+      '</div></fieldset><fieldset class="ancho"><legend>Gestora Pública (AFP)</legend><div class="form">' +
       campo('CUA / NUA (Gestora)', 'cua', x.cua) + campo('Código AFP (Ministerio)', 'afpCod', x.afpCod || '3') +
       campo('¿Aporta a la AFP?', 'aportaAfp', x.aportaAfp === undefined ? '1' : x.aportaAfp, 'select', { opciones: [['1', 'Sí'], ['0', 'No']] }) +
       campo('¿Jubilado?', 'jubilado', x.jubilado || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí']] }) +
       campo('Tipo de asegurado (Gestora)', 'tipoAsegurado', x.tipoAsegurado || 'D', 'select', { opciones: [['D', 'Dependiente'], ['M', 'Minero'], ['E', 'Estacional'], ['CL', 'Consultor en línea']] }) +
-      '</div><h4 class="sub-ss">Caja de Salud</h4><div class="form">' +
+      '</div></fieldset><fieldset class="ancho"><legend>Caja de Salud</legend><div class="form">' +
       campo('Código Caja de Salud', 'cajaSaludCod', x.cajaSaludCod, 'text', { ph: 'Vacío = el de la empresa' }) +
-      '</div><h4 class="sub-ss">Ministerio de Trabajo</h4><div class="form">' +
+      '</div></fieldset><fieldset class="ancho"><legend>Ministerio de Trabajo</legend><div class="form">' +
       campo('¿Persona con discapacidad?', 'discapacidad', x.discapacidad || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí']] }) +
       campo('Clasificación laboral (Ministerio)', 'clasificacion', x.clasificacion || '4') + campo('Modalidad de contrato (Ministerio)', 'modalidad', x.modalidad || '1') +
       campo('Tipo de contrato (Ministerio)', 'tipoContrato', x.tipoContrato || '1') + campo('Sucursal (Ministerio)', 'sucursal', x.sucursal || '1') +
@@ -694,7 +692,7 @@
     if (!f) return;
     var fs = U.$$(':scope > fieldset', f), notas = U.$('[name="notas"]', f);
     var notasCampo = notas ? notas.closest('label, .campo') : null;
-    var grupos = [['Datos personales', [fs[0]]], ['Trabajo', [fs[1]]], ['Pago y banco', [fs[2], fs[3]]], ['Seguridad social', [fs[4]]], ['Notas', [notasCampo]]]
+    var grupos = [['Datos personales', [fs[0]]], ['Trabajo', [fs[1]]], ['Pago y banco', [fs[2], fs[3]]], ['Seguridad social', fs.slice(4)], ['Notas', [notasCampo]]]
       .map(function (g) { return [g[0], g[1].filter(Boolean)]; }).filter(function (g) { return g[1].length; });
     var barra = document.createElement('div');
     barra.className = 'pestanas ancho'; barra.setAttribute('role', 'tablist'); barra.style.cssText = 'margin:0 0 6px;grid-column:1/-1;flex-wrap:wrap';
@@ -707,11 +705,11 @@
     U.$$('[data-pe]', barra).forEach(function (b) { b.onclick = function () { ver(+b.dataset.pe); }; });
     f._verPest = function (el) { grupos.forEach(function (g, i) { if (g[1].some(function (c) { return c.contains(el); })) ver(i); }); };
     ver(0);
-    var sel = U.$('[name="terceroActivo"]', f), bloque = U.$('#terceroCampos', f), ayuda = U.$('[data-ayuda-tercero]', f), bt = U.$('#btnTercero', f), est = U.$('#terceroEstado', f);
+    var sel = U.$('[name="terceroActivo"]', f), bloque = U.$('#terceroCampos', f), ayuda = U.$('[data-ayuda-tercero]', f), bt = U.$('#btnTercero', f), caja = U.$('#terceroCaja', f);
     if (sel && bloque && bt) bt.onclick = function () {
       var si = sel.value !== '1'; sel.value = si ? '1' : '0'; bloque.hidden = !si; if (ayuda) ayuda.hidden = !si;
+      if (caja) { caja.classList.toggle('cerrado', !si); var lg = U.$('legend', caja); if (lg) lg.hidden = !si; }
       bt.textContent = si ? 'Quitar pago a tercero' : '+ Pagar a un tercero autorizado';
-      if (est) est.textContent = si ? 'Activo: el banco paga al tercero.' : 'No: se paga al trabajador.';
     };
   }
   V.formEmpleado = formEmpleado;

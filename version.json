@@ -1,9 +1,9 @@
 {
-  "version": "33",
+  "version": "34",
   "fecha": "14/12/2026",
   "novedades": [
-    "Pago a tercero autorizado: ahora se abre con un botón «+ Pagar a un tercero autorizado».",
-    "Seguridad social ordenada por partes: Impuestos (SIN), Gestora, Caja de Salud y Ministerio de Trabajo.",
-    "Inicio más limpio: solo la imagen grande."
+    "Nueva pantalla de ingreso con la imagen de NUMMEROS para Recursos Humanos.",
+    "El modo oscuro ahora es un interruptor de encendido y apagado.",
+    "Pago a tercero: solo se ve el botón hasta pulsarlo. Seguridad social: cada entidad en su propio recuadro."
   ]
 }
