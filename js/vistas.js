@@ -365,11 +365,24 @@
     if (!/\d/.test(s) || !/^-?[\d.,]+$/.test(s)) return null;
     return Calc.num(s);
   }
+  /* Títulos de cada columna. Admite 2 filas de títulos si arriba solo hay celdas de 2 filas de alto (rowspan) o que agrupan
+     a las de abajo (colspan), como «Septiembre» sobre «Total ganado | Prov.» (versión 38). */
+  function hojasCab(cab) {
+    var f0 = Array.prototype.slice.call(cab.rows[0] ? cab.rows[0].cells : []);
+    if (cab.rows.length === 1) return f0.some(function (th) { return th.colSpan > 1; }) ? null : f0;
+    if (cab.rows.length !== 2) return null;
+    var f1 = Array.prototype.slice.call(cab.rows[1].cells), k = 0, r = [];
+    for (var i = 0; i < f0.length; i++) {
+      if (f0[i].rowSpan >= 2) r.push(f0[i]);
+      else if (f0[i].colSpan > 1) { for (var j = 0; j < f0[i].colSpan; j++) { if (!f1[k]) return null; r.push(f1[k++]); } }
+      else return null;
+    }
+    return k === f1.length ? r : null;
+  }
   function tablaFiltrable(t) {
     if (t._gen || t.dataset.sinFiltro !== undefined || t.querySelector('.tit-col')) return;
-    var cab = t.tHead; if (!cab || cab.rows.length !== 1 || !t.tBodies[0]) return;
-    var ths = Array.prototype.slice.call(cab.rows[0].cells);
-    if (ths.some(function (th) { return th.colSpan > 1; })) return;
+    var cab = t.tHead; if (!cab || !t.tBodies[0]) return;
+    var ths = hojasCab(cab); if (!ths) return;
     t._gen = true;
     var clave = location.hash.split('?')[0] + '|' + ths.map(function (th) { return th.textContent.trim(); }).join('|');
     var st = estadoTablas[clave] = estadoTablas[clave] || { col: null, desc: false, filtros: {} };
@@ -1573,11 +1586,11 @@
       var tg = sum(g), tp = sum(pr);
       return { x: x, ganado: g, prov: pr, dicEst: est, totalGanado: tg, totalProv: tp, aguinaldo: x.aguinaldo, dif: r2(tp - x.aguinaldo) };
     });
-    var celda = function (v, est) { return v === null ? '<td class="num suave">—</td>' : '<td class="num"' + (est ? ' title="Estimado: promedio de septiembre, octubre y noviembre" style="font-style:italic;color:var(--acento)"' : '') + '>' + bs(v) + '</td>'; };
+    var celda = function (v, est, ini) { var cl = 'num' + (ini ? ' mes-ini' : ''); return v === null ? '<td class="' + cl + ' suave">—</td>' : '<td class="' + cl + '"' + (est ? ' title="Estimado: promedio de septiembre, octubre y noviembre" style="font-style:italic;color:var(--acento)"' : '') + '>' + bs(v) + '</td>'; };
     var sinGrupo = datos.personas.filter(function (x) { return !String(x.grupo || '').trim(); }).length;
     var nombresGrupo = D.grupos(emp.id);
     var h = pestHtml + '<div class="tarjeta-cab"><div><span class="kicker">' + e(emp.razonSocial) + '</span><h2 style="font-size:30px">Sueldos y provisión ' + anioAg + '</h2>' +
-      '<p class="suave">Todas las personas que trabajaron en ' + anioAg + ' (activas y retiradas): total ganado de cada mes y provisión del ' + String(pct).replace('.', ',') + ' % para el aguinaldo.</p></div>' +
+      '<p class="suave">Todas las personas que trabajaron en ' + anioAg + ' (activas y, en rojo, retiradas): de cada mes, el total ganado y al lado la provisión del ' + String(pct).replace('.', ',') + ' % para el aguinaldo.</p></div>' +
       '<div class="acciones"><select id="anioAgD" style="width:100px">' + opcionesAnio(anioAg) + '</select></div></div>' +
       (hayDic ? '' : '<div class="alerta" style="margin-bottom:14px"><span><b>Diciembre todavía no tiene planilla.</b> Para las personas <b>activas</b> se llena con el promedio de septiembre, octubre y noviembre (el mismo del aguinaldo), en <i style="color:var(--acento)">cursiva</i>. Los retirados quedan vacíos.</span></div>') +
       '<div class="tarjeta" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">' +
@@ -1585,15 +1598,16 @@
       grupos.map(function (g) { return '<option' + (g === detGrupo ? ' selected' : '') + '>' + e(g) + '</option>'; }).join('') + '</select></label>' +
       (sinGrupo ? '<span class="suave">' + sinGrupo + (sinGrupo === 1 ? ' persona no tiene grupo' : ' personas no tienen grupo') + ': elige «Sin grupo» y asígnaselo en la columna Grupo.</span>' : '') +
       '<span style="flex:1"></span><button class="btn btn-primario" id="detXls">' + ic('excel') + 'Descargar Excel</button></div>' +
-      '<div class="tabla-caja" style="max-height:70vh"><table class="tabla" id="tDet" data-filtro-total><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Estado</th><th>Ingreso</th><th>Retiro</th>' +
-      MES.map(function (m) { return '<th class="num">Ganado ' + m.slice(0, 3) + '</th>'; }).join('') + '<th class="num destacado">Total ganado</th>' +
-      MES.map(function (m) { return '<th class="num">Prov. ' + m.slice(0, 3) + '</th>'; }).join('') + '<th class="num destacado">Total provisión</th><th class="num">Aguinaldo</th><th class="num">Provisión − aguinaldo</th></tr></thead><tbody>' +
+      '<div class="tabla-caja" style="max-height:70vh"><table class="tabla cab2" id="tDet" data-filtro-total><thead><tr><th class="fija" rowspan="2">Trabajador</th><th rowspan="2">Grupo</th><th rowspan="2">Estado</th><th rowspan="2">Ingreso</th><th rowspan="2">Retiro</th>' +
+      MES.map(function (m) { return '<th class="mes-cab" colspan="2">' + m + '</th>'; }).join('') +
+      '<th class="num destacado" rowspan="2">Total ganado</th><th class="num destacado" rowspan="2">Total provisión</th><th class="num" rowspan="2">Aguinaldo</th><th class="num" rowspan="2">Provisión − aguinaldo</th></tr><tr>' +
+      MES.map(function () { return '<th class="num mes-ini">Total ganado</th><th class="num">Prov.</th>'; }).join('') + '</tr></thead><tbody>' +
       (filas.length ? filas.map(function (f, i) {
         var x = f.x, gr = String(x.grupo || '').trim();
         var celGr = gr ? e(gr) : '<select data-asig="' + e(x.id) + '" style="width:110px"><option value="">Sin grupo</option>' + nombresGrupo.map(function (g) { return '<option>' + e(g) + '</option>'; }).join('') + '</select>';
-        return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(x.emp)) + '</td><td>' + celGr + '</td><td>' + (x.retirado ? 'Retirado' : 'Activo') + '</td><td>' + U.fecha(x.emp.fechaIngreso) + '</td><td>' + (x.emp.fechaRetiro ? U.fecha(x.emp.fechaRetiro) : '') + '</td>' +
-          f.ganado.map(function (v, j) { return celda(v, j === 11 && f.dicEst); }).join('') + '<td class="num destacado"><b>' + bs(f.totalGanado) + '</b></td>' +
-          f.prov.map(function (v, j) { return celda(v, j === 11 && f.dicEst); }).join('') + '<td class="num destacado"><b>' + bs(f.totalProv) + '</b></td>' +
+        return '<tr data-i="' + i + '"' + (x.retirado ? ' class="fila-retirada"' : '') + '><td class="nombre fija">' + e(U.nombreCompleto(x.emp)) + '</td><td>' + celGr + '</td><td>' + (x.retirado ? 'Retirado' : 'Activo') + '</td><td>' + U.fecha(x.emp.fechaIngreso) + '</td><td>' + (x.emp.fechaRetiro ? U.fecha(x.emp.fechaRetiro) : '') + '</td>' +
+          f.ganado.map(function (v, j) { return celda(v, j === 11 && f.dicEst, true) + celda(f.prov[j], j === 11 && f.dicEst); }).join('') +
+          '<td class="num destacado"><b>' + bs(f.totalGanado) + '</b></td><td class="num destacado"><b>' + bs(f.totalProv) + '</b></td>' +
           '<td class="num">' + (f.aguinaldo ? bs(f.aguinaldo) : '<span class="suave" title="Menos de 3 meses">No corresponde</span>') + '</td><td class="num"' + (f.dif < -0.005 ? ' style="color:var(--error)"' : '') + '>' + bs(f.dif) + '</td></tr>';
       }).join('') : '<tr><td colspan="33" class="suave">No hay personas en este grupo.</td></tr>') +
       '</tbody><tfoot id="detPie"></tfoot></table></div>' +
@@ -1613,8 +1627,8 @@
     var pie = function () {
       var l = enPantalla(), t = totales(l), act = l.filter(function (f) { return !f.x.retirado; }).length;
       U.$('#detPie', cont).innerHTML = '<tr><td class="fija" colspan="5">TOTAL · ' + l.length + ' (' + act + ' activos, ' + (l.length - act) + ' retirados)</td>' +
-        t.g.map(function (v) { return '<td class="num">' + bs(v) + '</td>'; }).join('') + '<td class="num destacado">' + bs(t.tg) + '</td>' +
-        t.p.map(function (v) { return '<td class="num">' + bs(v) + '</td>'; }).join('') + '<td class="num destacado">' + bs(t.tp) + '</td><td class="num">' + bs(t.ag) + '</td><td class="num">' + bs(t.dif) + '</td></tr>';
+        t.g.map(function (v, j) { return '<td class="num mes-ini">' + bs(v) + '</td><td class="num">' + bs(t.p[j]) + '</td>'; }).join('') +
+        '<td class="num destacado">' + bs(t.tg) + '</td><td class="num destacado">' + bs(t.tp) + '</td><td class="num">' + bs(t.ag) + '</td><td class="num">' + bs(t.dif) + '</td></tr>';
     };
     pie();
     U.$('#tDet', cont).addEventListener('tabla-filtrada', pie);

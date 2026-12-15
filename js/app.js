@@ -39,6 +39,7 @@
     var b = document.getElementById('btnTema'); if (b) { b.setAttribute('aria-checked', String(osc)); b.title = osc ? 'Modo oscuro encendido: clic para apagarlo' : 'Modo oscuro apagado: clic para encenderlo'; }
   }
 
+  var ultimaPant = '';
   function navegar() {
     var partes = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/');
     var id = partes[0] || 'inicio', param = partes[1], param2 = partes[2];
@@ -49,6 +50,13 @@
     U.$('#tituloVista').textContent = r.titulo;
     document.title = r.titulo + ' · RRHH NUMMEROS';
     var cont = U.$('#vista');
+    /* Movimiento al cambiar de pantalla (versión 38); al refrescar la misma pantalla no se repite */
+    var clavePant = r.id + '/' + (param || '') + '/' + (param2 || '');
+    if (clavePant !== ultimaPant) {
+      ultimaPant = clavePant;
+      cont.classList.remove('entra'); void cont.offsetWidth; cont.classList.add('entra');
+      clearTimeout(navegar._t); navegar._t = setTimeout(function () { cont.classList.remove('entra'); }, 900);
+    }
     try { V[r.id](cont, param, param2); }
     catch (err) {
       console.error(err);

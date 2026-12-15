@@ -722,3 +722,73 @@ body.solo-lectura :is(#nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #l
 .acceso-marca span { text-shadow: 0 0 10px rgba(142,182,155,.7), 0 2px 8px rgba(0,0,0,.6); }
 .acceso-flota { animation: nmSube .7s .3s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .acceso-marca img, .acceso-flota { animation: none; } }
+
+/* =========================================================
+   Versión 38 · Botones del artefacto «Web NUMMEROS» y movimiento
+   ========================================================= */
+/* Botones: borde 1,5 px, radio 10 px, Akshar 600; el principal verde lleno (al pasar: verde más oscuro),
+   el secundario con borde verde y fondo transparente (al pasar: fondo menta). Se elevan un poco al pasar el mouse. */
+.btn { border-width: 1.5px; border-color: var(--borde-control); background: transparent; letter-spacing: .02em; padding: 10px 18px;
+  transition: background .2s, color .2s, border-color .2s, transform .2s, box-shadow .2s; }
+.btn:hover { background: var(--campo); border-color: var(--borde-control); transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(.98); }
+.btn-primario { background: var(--acento); border-color: transparent; color: var(--sobre-acento); }
+.btn-primario:hover { background: var(--verde-800); color: #fff; filter: none; box-shadow: 0 6px 16px rgba(5, 31, 32, .18); }
+:root[data-tema="oscuro"] .btn-primario:hover { background: var(--verde-100); color: var(--verde-950); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-primario:hover { background: var(--verde-100); color: var(--verde-950); } }
+.btn-peligro:hover { background: var(--error); filter: brightness(1.08); }
+.btn-sm { padding: 6px 11px; }
+.btn[disabled], .btn[disabled]:hover { transform: none; box-shadow: none; }
+.acceso-flota .btn-primario:hover { background: rgba(35, 83, 71, .95); color: #fff; box-shadow: 0 0 18px rgba(142, 182, 155, .55); }
+/* Pestañas como las «píldoras» del artefacto */
+.pestanas button { border-width: 1.5px; transition: background .2s, color .2s, border-color .2s, transform .2s; }
+.pestanas button:hover { border-color: var(--borde-control); transform: translateY(-1px); }
+.pestanas button[aria-selected="true"]:hover { transform: none; }
+
+/* Movimiento */
+@keyframes nmEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes nmAparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes nmFondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nmVentana { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes nmZoom { from { transform: scale(1.06); } to { transform: none; } }
+/* Al cambiar de pantalla, cada bloque entra subiendo, uno tras otro */
+.contenido.entra > * { animation: nmEntra .5s cubic-bezier(.2, .7, .2, 1) both; }
+.contenido.entra > *:nth-child(2) { animation-delay: .07s; }
+.contenido.entra > *:nth-child(3) { animation-delay: .14s; }
+.contenido.entra > *:nth-child(4) { animation-delay: .21s; }
+.contenido.entra > *:nth-child(n+5) { animation-delay: .28s; }
+/* Ventanas: el fondo se oscurece y la ventana sube */
+.modal-fondo { animation: nmFondo .2s ease both; }
+.modal { animation: nmVentana .3s cubic-bezier(.2, .8, .2, 1) both; }
+/* Subpestañas de la ficha: el contenido aparece suave al cambiar */
+.modal fieldset:not([hidden]), .contenido fieldset:not([hidden]) { animation: nmAparece .3s ease both; }
+/* Menú, tarjetas, filas y casillas con transición */
+.menu a { transition: background .2s, color .2s, transform .2s; }
+.menu a:hover { transform: translateX(3px); }
+.menu a.activo:hover { transform: none; }
+.menu a svg { transition: transform .25s; }
+.menu a:hover svg { transform: scale(1.12); }
+.tarjeta, .paso { transition: border-color .2s, box-shadow .25s, transform .25s; }
+.paso:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(5, 31, 32, .10); }
+.tabla tbody td { transition: background .15s; }
+input, select, textarea { transition: border-color .2s, box-shadow .2s, background .2s; }
+.icono-btn { transition: background .2s, transform .2s; }
+.icono-btn:hover { transform: scale(1.08); }
+/* Inicio: la imagen entra con un acercamiento lento */
+.portada-grande { animation: nmEntra .6s ease both; }
+.portada-grande .txt { animation: nmAparece .7s .25s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .contenido.entra > *, .modal-fondo, .modal, fieldset, .portada-grande, .portada-grande .txt { animation: none !important; }
+  .btn:hover, .menu a:hover, .paso:hover, .pestanas button:hover { transform: none; }
+}
+
+/* Sueldos y provisión (versión 38): mes arriba, «Total ganado | Prov.» abajo; retirados en rojo */
+.tabla.cab2 thead tr:first-child th { height: 34px; }
+.tabla.cab2 thead tr + tr th { top: 34px; }
+.tabla.cab2 th.mes-cab { text-align: center; border-left: 1px solid rgba(218, 241, 222, .25); border-bottom: 1px solid rgba(218, 241, 222, .25); color: #DAF1DE; }
+.tabla.cab2 .mes-ini { border-left: 1px solid var(--borde); }
+.tabla.cab2 thead th.mes-ini { border-left-color: rgba(218, 241, 222, .25); }
+.tabla tr.fila-retirada td { color: #C8504A; }
+.tabla tr.fila-retirada td.nombre { color: #B83C36; }
+:root[data-tema="oscuro"] .tabla tr.fila-retirada td, :root[data-tema="oscuro"] .tabla tr.fila-retirada td.nombre { color: #F08A80; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .tabla tr.fila-retirada td, :root:not([data-tema="claro"]) .tabla tr.fila-retirada td.nombre { color: #F08A80; } }

@@ -1,8 +1,8 @@
 {
-  "version": "37",
+  "version": "38",
   "fecha": "15/12/2026",
   "novedades": [
-    "Ingreso: el ojo para ver la contraseña ahora es solo un ícono.",
-    "El logo NUMMEROS se enciende como un letrero de neón y brilla suave; las casillas aparecen con una animación."
+    "Botones con el estilo de la web de NUMMEROS y movimiento al cambiar de pantalla, abrir ventanas y pestañas.",
+    "Aguinaldos → Sueldos y provisión: cada mes muestra «Total ganado» y al lado «Prov.»; los retirados salen en rojo (también en el Excel)."
   ]
 }

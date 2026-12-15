@@ -53,7 +53,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 37, desde el 15/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 38, desde el 15/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -149,6 +149,8 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - **Ingreso (versión 35)**: foto `los-cuatro-oscuro.jpg` a pantalla completa (`.acceso`) ; arriba al centro logo NUMMEROS blanco + «Sistema RRHH» (`.acceso-marca`); abajo al centro
   solo las casillas y «Entrar», difuminadas (`.acceso-flota`, backdrop-filter), sin recuadro. Contraseña con ícono de ojo, sin fondo ni texto (`#verClave`).
   Animaciones (versión 37, tomadas del artefacto «Neón NUMMEROS» en verde): logo con arranque de tubo + respiración (`nmArranque`, `nmRespira`), casillas suben al aparecer (`nmSube`). Jhonny pidió así: no volver a meterlo en una tarjeta.
+  Botones (versión 38) con el estilo del artefacto «Web NUMMEROS»: borde 1,5 px, principal verde lleno, secundario con borde; se elevan al pasar.
+  Movimiento: `.contenido.entra` (lo pone `navegar` en `app.js` solo al cambiar de pantalla), ventanas, subpestañas, menú.
   Modo oscuro = interruptor `#btnTema.interruptor`
   (`role=switch`, `aria-checked` lo pone `aplicarTema` en `app.js`). Regla global `[hidden] { display: none !important; }`. Al guardar, si falta un dato obligatorio se abre su pestaña.
 - **Documentos y envíos** (versión 30, `js/puente.js` + `js/envios.js`): documentos de cada trabajador en el Drive de info@contaxbolivia.com
@@ -177,4 +179,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   12 columnas de total ganado + 12 de provisión, totales, aguinaldo y diferencia. Diciembre sin planilla: activos = promedio sep–nov (`x.a.promedio`)
   y su provisión × 8,33 %, en cursiva; retirados vacío. Filtro de grupo (`detGrupo`, por defecto Yango) y selector para asignar grupo a quien no tiene
   (guarda en Personal). Pie y Excel (`X.sueldosProvision`, con fórmulas SUMA) siguen el filtro y orden de la tabla. No cambia ningún cálculo.
+- **Versión 38**: en «Sueldos y provisión» cada mes tiene 2 columnas (título del mes arriba, «Total ganado | Prov.» abajo) y los retirados van
+  en rojo (`tr.fila-retirada`); el Excel `X.sueldosProvision` sigue el mismo orden (meses combinados, SUMA salteada). `hojasCab` en `vistas.js` deja
+  ordenar/filtrar tablas con 2 filas de títulos (arriba solo rowspan o colspan).
 - `.contenido` sin ancho máximo (usa toda la pantalla) desde la versión 22. Verificado con el finiquito real (3.780 × 8/12 = 2.520).
