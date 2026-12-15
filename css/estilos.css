@@ -557,21 +557,6 @@ body.sin-scroll { overflow: hidden; }
 .cert-m .dn-pie { margin-top: 0; }
 
 /* ---------- Nube: ingreso, indicador de guardado y sesión ---------- */
-.acceso { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr); background: var(--fondo); overflow: auto; }
-.acceso-foto { position: relative; background: #051F20 url(../assets/fotos/los-cuatro-oscuro.jpg) 30% center / cover no-repeat; display: flex; align-items: flex-end; min-height: 100%; }
-.acceso-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,31,32,.15) 0%, rgba(5,31,32,.35) 40%, rgba(5,31,32,.95) 100%); }
-.af-txt { position: relative; z-index: 1; padding: clamp(24px, 4vw, 56px); color: #DAF1DE; max-width: 640px; }
-.af-logo { height: 34px; margin-bottom: 26px; display: block; }
-.af-kicker { display: inline-block; font: 700 13px var(--display); letter-spacing: .16em; text-transform: uppercase; color: #8EB69B; border: 1px solid rgba(142,182,155,.5); border-radius: 999px; padding: 4px 12px; }
-.acceso-foto h1 { font: 700 clamp(30px, 3.4vw, 46px)/1.08 var(--display); color: #fff; margin: 14px 0 18px; }
-.af-lista { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 9px; font-size: 15px; }
-.af-lista li { padding-left: 26px; position: relative; }
-.af-lista li::before { content: ""; position: absolute; left: 0; top: 2px; width: 16px; height: 16px; border-radius: 5px; background: #235347; box-shadow: inset 0 0 0 2px #8EB69B; }
-.af-slogan { color: #8EB69B; font-size: 14px; margin: 0; }
-.acceso-lado { display: grid; place-items: center; padding: 24px 16px; background: var(--fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 546 728'%3E%3Cpath fill='%23235347' d='M0 427 L0 728 L136 728 L136 634 Z M410 0 L410 85 L546 292 L546 0 Z M0 0 L148 0 L410 458.5 L410 341 L546 548 L546 728 L401.71 728 L136 263 L136 379 L0 172 Z'/%3E%3C/svg%3E") no-repeat right -60px bottom -80px / 300px auto; position: relative; }
-.acceso-lado::before { content: ""; position: absolute; inset: 0; opacity: .045; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 546 728'%3E%3Cpath fill='%23235347' d='M0 427 L0 728 L136 728 L136 634 Z M410 0 L410 85 L546 292 L546 0 Z M0 0 L148 0 L410 458.5 L410 341 L546 548 L546 728 L401.71 728 L136 263 L136 379 L0 172 Z'/%3E%3C/svg%3E") repeat 0 0 / 46px 61px; pointer-events: none; }
-.acceso-lado .acceso-caja { position: relative; }
-@media (max-width: 900px) { .acceso { grid-template-columns: 1fr; } .acceso-foto { display: none; } }
 .acceso[hidden] { display: none; }
 .interruptor { position: relative; flex: 0 0 auto; width: 60px; height: 32px; padding: 0; border-radius: 999px; border: 1px solid #8EB69B; background: #DAF1DE; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; padding: 0 8px; color: #235347; transition: background .25s; }
 .interruptor svg { width: 15px; height: 15px; position: relative; z-index: 0; opacity: .55; }
@@ -579,16 +564,8 @@ body.sin-scroll { overflow: hidden; }
 .interruptor[aria-checked="true"] { background: #163832; border-color: #235347; color: #8EB69B; }
 .interruptor[aria-checked="true"] .it-perilla { transform: translateX(28px); background: #8EB69B; }
 .interruptor:focus-visible { outline: 2px solid #8EB69B; outline-offset: 2px; }
-.acceso-caja { width: min(420px, 100%); background: #FFFFFF; color: #163832; border: 1px solid #DAF1DE; border-radius: var(--r-lg); padding: 32px 28px 22px; text-align: center; box-shadow: 0 20px 60px rgba(5, 31, 32, .18); display: grid; gap: 14px; }
-.acceso-logo { height: 46px; margin: 0 auto; }
-.acceso-sub { color: #557363; font-size: 14px; margin-top: -6px; }
-.acceso-caja h2 { font: 700 26px var(--display); margin-top: 8px; }
-.acceso-caja .suave { color: #557363; }
-.acceso-caja .alerta { text-align: left; }
 .btn-google { justify-content: center; gap: 10px; padding: 12px 18px; font-size: 16px; }
 .btn-google svg { background: #fff; border-radius: 50%; padding: 2px; width: 24px; height: 24px; }
-.acceso-pie { margin-top: 10px; padding-top: 14px; border-top: 1px solid #DAF1DE; display: flex; align-items: center; justify-content: center; gap: 8px; color: #557363; }
-.acceso-pie img { height: 22px; }
 body.sin-sesion .app { visibility: hidden; }
 .estado-nube { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-suave); white-space: nowrap; }
 .estado-nube svg { width: 18px; height: 18px; }
@@ -611,7 +588,6 @@ body.sin-sesion .app { visibility: hidden; }
 .aviso-version .av-botones { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 600px) { .aviso-version { flex-direction: column; align-items: stretch; } .aviso-version .av-botones { flex-direction: row; } }
 .version-app { display: block; font-size: 11px; color: var(--texto-suave); letter-spacing: .02em; padding-top: 2px; }
-.acceso-caja .version-app { color: #557363; margin-top: -4px; }
 .aviso-version .av-fecha { font-size: 13px; margin-top: 2px; }
 @media (min-width: 901px) { .app.menu-mini .lateral:not(:hover) .version-app { display: none; } }
 
@@ -710,8 +686,20 @@ body.sin-sesion .app { visibility: hidden; }
 body.solo-lectura :is(#nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
   #bkImp, #subirLocal, #borrarTodo, #agrAcceso, #certEnv, #bolEnv, #pagoEfe, #archCli) { display: none !important; }
 .aviso-lectura { background: #8EB69B; color: #051F20; font-size: 13px; padding: 7px 14px; border-radius: 8px; margin: 0 0 12px; }
-/* Ingreso: la tarjeta siempre clara (también en modo oscuro) */
-.acceso-caja .campo { color: #163832; }
-.acceso-caja input { background: #EEF7F0; color: #163832; border-color: #8EB69B; }
-.acceso-caja .btn-primario { background: #235347; color: #fff; border-color: #235347; }
-.acceso-caja details summary { color: #557363; }
+
+/* Ingreso (versión 35): imagen a pantalla completa y casillas flotantes difuminadas, sin recuadro */
+.acceso { position: fixed; inset: 0; z-index: 200; background: #051F20 url(../assets/fotos/los-cuatro-oscuro.jpg) center / cover no-repeat; overflow: auto; }
+.acceso-flota { position: absolute; left: 50%; top: clamp(18px, 6vh, 64px); transform: translateX(-50%); width: min(340px, calc(100% - 32px)); display: grid; gap: 10px; text-align: center; color: #DAF1DE; }
+.acceso-flota .acceso-form { display: grid; gap: 10px; }
+.acceso-flota input { width: 100%; padding: 13px 16px; font: inherit; font-size: 15px; color: #fff; border-radius: 12px; border: 1px solid rgba(218, 241, 222, .28);
+  background: rgba(5, 31, 32, .28); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); outline: none; }
+.acceso-flota input::placeholder { color: rgba(218, 241, 222, .75); }
+.acceso-flota input:focus { border-color: #8EB69B; background: rgba(5, 31, 32, .42); }
+.acceso-flota .btn-primario { justify-content: center; padding: 12px; border-radius: 12px; font-size: 15px; background: rgba(35, 83, 71, .78); border: 1px solid rgba(142, 182, 155, .55); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.acceso-flota .btn-primario:hover { background: rgba(35, 83, 71, .95); }
+.acceso-flota .suave, .acceso-flota #panAvance { color: #DAF1DE; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.acceso-flota .alerta { text-align: left; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.acceso-flota h2 { color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.acceso-google summary { cursor: pointer; font-size: 12px; color: rgba(218, 241, 222, .7); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.acceso-google .btn-google { margin-top: 8px; width: 100%; }
+.acceso-flota .version-app { color: rgba(218, 241, 222, .55); }

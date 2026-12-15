@@ -60,16 +60,7 @@
   function pantallaAcceso(html) {
     var el = $('#acceso');
     if (!el) { el = document.createElement('div'); el.id = 'acceso'; el.className = 'acceso'; document.body.appendChild(el); }
-    el.innerHTML = '<aside class="acceso-foto"><div class="af-txt">' +
-      '<img class="af-logo" src="assets/logos/nummeros-logotipo-horizontal-blanco.svg" alt="NUMMEROS">' +
-      '<span class="af-kicker">Recursos Humanos</span><h1>Tu equipo, sus sueldos y todos sus papeles en un solo lugar.</h1>' +
-      '<ul class="af-lista"><li>Planillas de sueldos con las reglas de Bolivia</li><li>Boletas, certificados y finiquitos en PDF</li><li>Archivos para banco, Gestora, Caja, Ministerio e Impuestos</li></ul>' +
-      '<p class="af-slogan">Sistemas a la medida de tu empresa.</p></div></aside>' +
-      '<section class="acceso-lado"><div class="acceso-caja">' +
-      '<img class="acceso-logo" src="assets/logos/nummeros-logotipo-horizontal-principal.svg" alt="NUMMEROS">' +
-      '<p class="acceso-sub">Recursos Humanos y planillas de sueldos</p>' + html +
-      '<div class="acceso-pie"><small>Servicio contable</small><img src="assets/logos/contax-horizontal-color.svg" alt="CONTAX"></div>' +
-      '<small class="version-app" data-version></small></div></section>';
+    el.innerHTML = '<div class="acceso-flota">' + html + '<small class="version-app" data-version></small></div>';
     el.hidden = false;
     document.body.classList.add('sin-sesion');
     if (global.VersionApp) VersionApp.pintar();
@@ -82,14 +73,13 @@
   var G_ICONO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
   function mostrarIngreso(error) {
-    var el = pantallaAcceso('<h2>Bienvenido</h2><p class="suave">Entra con tu usuario del <b>Panel de CONTAX</b> (el mismo correo y contraseña).</p>' +
-      (error ? '<div class="alerta error"><span>' + esc(error) + '</span></div>' : '') +
-      '<form id="fPanel" class="acceso-form" onsubmit="return false" style="display:grid;gap:10px;text-align:left;margin:6px 0 4px">' +
-      '<label class="campo">Correo<input type="email" id="panCorreo" autocomplete="username" required></label>' +
-      '<label class="campo">Contraseña<input type="password" id="panClave" autocomplete="current-password" required></label>' +
-      '<button class="btn btn-primario" id="btnPanel" type="submit">Entrar</button><div id="panAvance" class="suave peq" style="text-align:center"></div></form>' +
-      '<details style="margin-top:10px"><summary class="suave peq" style="cursor:pointer">Entrar con Google (acceso anterior)</summary>' +
-      '<button class="btn btn-google" id="btnGoogle" style="margin-top:8px">' + G_ICONO + 'Entrar con Google</button></details>');
+    var el = pantallaAcceso((error ? '<div class="alerta error"><span>' + esc(error) + '</span></div>' : '') +
+      '<form id="fPanel" class="acceso-form" onsubmit="return false">' +
+      '<input type="email" id="panCorreo" autocomplete="username" placeholder="Correo del Panel" aria-label="Correo del Panel" required>' +
+      '<input type="password" id="panClave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña" required>' +
+      '<button class="btn btn-primario" id="btnPanel" type="submit">Entrar</button><div id="panAvance" class="suave peq"></div></form>' +
+      '<details class="acceso-google"><summary>Entrar con Google (acceso anterior)</summary>' +
+      '<button class="btn btn-google" id="btnGoogle">' + G_ICONO + 'Entrar con Google</button></details>');
     el.querySelector('#btnGoogle').onclick = entrar;
     el.querySelector('#fPanel').onsubmit = function () {
       var c = el.querySelector('#panCorreo').value.trim(), k = el.querySelector('#panClave').value, b = el.querySelector('#btnPanel'), av = el.querySelector('#panAvance');

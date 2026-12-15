@@ -1,9 +1,7 @@
 {
-  "version": "34",
+  "version": "35",
   "fecha": "14/12/2026",
   "novedades": [
-    "Nueva pantalla de ingreso con la imagen de NUMMEROS para Recursos Humanos.",
-    "El modo oscuro ahora es un interruptor de encendido y apagado.",
-    "Pago a tercero: solo se ve el botón hasta pulsarlo. Seguridad social: cada entidad en su propio recuadro."
+    "Nueva pantalla de ingreso: la imagen ocupa toda la pantalla y solo se ven las casillas de correo y contraseña."
   ]
 }
