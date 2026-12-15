@@ -689,7 +689,7 @@ body.solo-lectura :is(#nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #l
 
 /* Ingreso (versión 35): imagen a pantalla completa y casillas flotantes difuminadas, sin recuadro */
 .acceso { position: fixed; inset: 0; z-index: 200; background: #051F20 url(../assets/fotos/los-cuatro-oscuro.jpg) center / cover no-repeat; overflow: auto; }
-.acceso-flota { position: absolute; left: 50%; top: clamp(18px, 6vh, 64px); transform: translateX(-50%); width: min(340px, calc(100% - 32px)); display: grid; gap: 10px; text-align: center; color: #DAF1DE; }
+.acceso-flota { position: absolute; left: 50%; bottom: clamp(16px, 5vh, 56px); transform: translateX(-50%); width: min(340px, calc(100% - 32px)); display: grid; gap: 10px; text-align: center; color: #DAF1DE; }
 .acceso-flota .acceso-form { display: grid; gap: 10px; }
 .acceso-flota input { width: 100%; padding: 13px 16px; font: inherit; font-size: 15px; color: #fff; border-radius: 12px; border: 1px solid rgba(218, 241, 222, .28);
   background: rgba(5, 31, 32, .28); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); outline: none; }
@@ -703,3 +703,11 @@ body.solo-lectura :is(#nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #l
 .acceso-google summary { cursor: pointer; font-size: 12px; color: rgba(218, 241, 222, .7); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
 .acceso-google .btn-google { margin-top: 8px; width: 100%; }
 .acceso-flota .version-app { color: rgba(218, 241, 222, .55); }
+.acceso-marca { position: absolute; left: 50%; top: clamp(18px, 5vh, 56px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .55)); }
+.acceso-marca img { height: clamp(34px, 5vw, 54px); width: auto; }
+.acceso-marca span { font: 700 clamp(15px, 1.6vw, 20px) var(--display); letter-spacing: .34em; text-transform: uppercase; color: #8EB69B; padding-left: .34em; }
+.clave-caja { position: relative; }
+.clave-caja input { padding-right: 96px; }
+.ver-clave { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(142, 182, 155, .6); background: rgba(35, 83, 71, .85); color: #fff; font: 600 13px inherit; cursor: pointer; }
+.ver-clave:hover { background: #235347; }
+.ver-clave:focus-visible { outline: 2px solid #8EB69B; outline-offset: 2px; }

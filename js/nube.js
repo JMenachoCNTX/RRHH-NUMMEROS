@@ -60,7 +60,8 @@
   function pantallaAcceso(html) {
     var el = $('#acceso');
     if (!el) { el = document.createElement('div'); el.id = 'acceso'; el.className = 'acceso'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="acceso-flota">' + html + '<small class="version-app" data-version></small></div>';
+    el.innerHTML = '<div class="acceso-marca"><img src="assets/logos/nummeros-logotipo-horizontal-blanco.svg" alt="NUMMEROS"><span>Sistema RRHH</span></div>' +
+      '<div class="acceso-flota">' + html + '<small class="version-app" data-version></small></div>';
     el.hidden = false;
     document.body.classList.add('sin-sesion');
     if (global.VersionApp) VersionApp.pintar();
@@ -72,15 +73,25 @@
   }
   var G_ICONO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
+  var OJO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var OJO_NO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
   function mostrarIngreso(error) {
     var el = pantallaAcceso((error ? '<div class="alerta error"><span>' + esc(error) + '</span></div>' : '') +
       '<form id="fPanel" class="acceso-form" onsubmit="return false">' +
       '<input type="email" id="panCorreo" autocomplete="username" placeholder="Correo del Panel" aria-label="Correo del Panel" required>' +
-      '<input type="password" id="panClave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña" required>' +
+      '<div class="clave-caja"><input type="password" id="panClave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña" required>' +
+      '<button type="button" class="ver-clave" id="verClave" aria-label="Mostrar contraseña" title="Mostrar contraseña">' + OJO + '<span>Ver</span></button></div>' +
       '<button class="btn btn-primario" id="btnPanel" type="submit">Entrar</button><div id="panAvance" class="suave peq"></div></form>' +
       '<details class="acceso-google"><summary>Entrar con Google (acceso anterior)</summary>' +
       '<button class="btn btn-google" id="btnGoogle">' + G_ICONO + 'Entrar con Google</button></details>');
     el.querySelector('#btnGoogle').onclick = entrar;
+    el.querySelector('#verClave').onclick = function () {
+      var c = el.querySelector('#panClave'), ver = c.type === 'password';
+      c.type = ver ? 'text' : 'password';
+      this.innerHTML = (ver ? OJO_NO : OJO) + '<span>' + (ver ? 'Ocultar' : 'Ver') + '</span>';
+      this.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); this.title = this.getAttribute('aria-label');
+      c.focus();
+    };
     el.querySelector('#fPanel').onsubmit = function () {
       var c = el.querySelector('#panCorreo').value.trim(), k = el.querySelector('#panClave').value, b = el.querySelector('#btnPanel'), av = el.querySelector('#panAvance');
       if (!c || !k) return false;
