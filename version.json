@@ -1,8 +1,9 @@
 {
-  "version": "32",
+  "version": "33",
   "fecha": "14/12/2026",
   "novedades": [
-    "Ya se puede guardar a un trabajador retirado aunque falte la fecha de retiro: solo sale un aviso para completarla después.",
-    "Los retirados sin fecha no entran en planillas nuevas hasta que se les ponga la fecha."
+    "Pago a tercero autorizado: ahora se abre con un botón «+ Pagar a un tercero autorizado».",
+    "Seguridad social ordenada por partes: Impuestos (SIN), Gestora, Caja de Salud y Ministerio de Trabajo.",
+    "Inicio más limpio: solo la imagen grande."
   ]
 }

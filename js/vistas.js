@@ -58,41 +58,14 @@
      ========================================================= */
   V.inicio = function (cont) {
     var emp = D.empresaActiva();
-    var personal = emp ? D.empleados().filter(function (x) { return x.estado !== 'RETIRADO'; }) : [];
-    var planillas = emp ? D.planillas() : [];
-    var ultima = planillas[0];
-    var calc = ultima ? D.calcularPlanilla(ultima) : null;
     var ps = periodoSugerido();
 
-    var h = '<section class="portada" style="background-image:url(assets/fotos/arquimedes-saludo-claro.jpg)"><div class="txt">' +
+    var h = '<section class="portada portada-grande" style="background-image:url(assets/fotos/arquimedes-saludo-claro.jpg)"><div class="txt">' +
       '<span class="kicker">NUMMEROS × CONTAX</span><h1>Recursos Humanos sin hojas de cálculo</h1>' +
       '<p>Tu personal, las planillas de sueldos y todos los archivos para bancos, Ministerio de Trabajo, Gestora, Caja de Salud e Impuestos en un solo lugar.</p>' +
       '<div class="acciones">' + (emp ? '<a class="btn btn-primario" href="#/planilla">' + ic('planilla') + 'Planilla de ' + Calc.MESES[ps.mes - 1] + '</a><a class="btn" href="#/personal">' + ic('personal') + 'Ver personal</a>'
         : '<a class="btn btn-primario" href="#/empresas">' + ic('mas') + 'Registrar la primera empresa</a>') + '</div></div></section>';
 
-    if (emp) {
-      h += '<div class="rejilla r4 seccion">' +
-        '<div class="tarjeta kpi"><span class="etq">Personal activo</span><span class="val">' + personal.length + '</span></div>' +
-        '<div class="tarjeta kpi"><span class="etq">Total ganado' + (ultima ? ' · ' + nombrePeriodo(ultima) : '') + '</span><span class="val">' + (calc ? bs(calc.totales.totalGanado) : '—') + '<small>Bs</small></span></div>' +
-        '<div class="tarjeta kpi"><span class="etq">Líquido pagable</span><span class="val">' + (calc ? bs(calc.totales.liquido) : '—') + '<small>Bs</small></span></div>' +
-        '<div class="tarjeta kpi"><span class="etq">Aportes patronales</span><span class="val">' + (calc ? bs(calc.totales.cajaSalud + calc.totales.gestoraPatronal) : '—') + '<small>Bs</small></span></div></div>';
-    }
-
-    var tieneEmp = !!emp, tienePers = personal.length > 0, tienePl = emp && !!D.planillaDe(emp.id, ps.anio, ps.mes);
-    h += '<div class="seccion"><h2>Cómo se usa, cada mes</h2><div class="pasos">' +
-      '<a class="paso' + (tieneEmp ? ' hecho' : '') + '" href="#/empresas"><b>Empresa</b><span>Datos de la empresa, NIT y bancos (una sola vez).</span></a>' +
-      '<a class="paso' + (tienePers ? ' hecho' : '') + '" href="#/personal"><b>Personal</b><span>Altas, bajas y datos de cada trabajador. Puedes importar tu Excel.</span></a>' +
-      '<a class="paso' + (tienePl ? ' hecho' : '') + '" href="#/planilla"><b>Planilla del mes</b><span>Días, horas extra, bonos y descuentos. El sistema calcula todo.</span></a>' +
-      '<a class="paso" href="#/generar"><b>Generar archivos</b><span>Bancos, Ministerio, Gestora, Caja, Impuestos, boletas y asiento.</span></a></div></div>';
-
-    if (emp && planillas.length) {
-      h += '<div class="seccion"><h2>Últimas planillas</h2><div class="tabla-caja"><table class="tabla"><thead><tr><th>Periodo</th><th>Estado</th><th class="num">Personas</th><th class="num">Total ganado</th><th class="num">Líquido pagable</th><th></th></tr></thead><tbody>' +
-        planillas.slice(0, 5).map(function (p) {
-          var c = D.calcularPlanilla(p);
-          return '<tr><td class="nombre">' + nombrePeriodo(p) + '</td><td><span class="etiqueta ' + p.estado + '">' + (p.estado === 'cerrada' ? 'Cerrada' : 'Borrador') + '</span></td><td class="num">' + c.filas.length +
-            '</td><td class="num">' + bs(c.totales.totalGanado) + '</td><td class="num">' + bs(c.totales.liquido) + '</td><td><a class="btn btn-sm" href="#/planilla/' + p.id + '">Abrir</a></td></tr>';
-        }).join('') + '</tbody></table></div></div>';
-    }
     cont.innerHTML = h;
   };
 
@@ -663,7 +636,9 @@
       '</div></fieldset>' +
       '<fieldset class="ancho"><legend>Pago a un tercero autorizado</legend>' +
       '<p class="suave peq" style="margin-bottom:10px" data-ayuda-tercero' + (x.terceroActivo === '1' ? '' : ' hidden') + '>Solo si el trabajador autorizó por escrito que su sueldo se deposite a otra persona. Estos datos se usan <b>únicamente en el Excel del Banco Ganadero</b>; boletas, planillas, certificados y entidades siguen con los datos del trabajador.</p><div class="form">' +
-      campo('¿Pagar a un tercero?', 'terceroActivo', x.terceroActivo || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí, con autorización']] }) +
+      '<input type="hidden" name="terceroActivo" value="' + (x.terceroActivo === '1' ? '1' : '0') + '">' +
+      '<div class="ancho"><button type="button" class="btn btn-sm" id="btnTercero">' + (x.terceroActivo === '1' ? 'Quitar pago a tercero' : '+ Pagar a un tercero autorizado') + '</button>' +
+      '<span class="suave peq" id="terceroEstado" style="margin-left:10px">' + (x.terceroActivo === '1' ? 'Activo: el banco paga al tercero.' : 'No: se paga al trabajador.') + '</span></div>' +
       '</div><div class="form" id="terceroCampos" style="margin-top:12px"' + (x.terceroActivo === '1' ? '' : ' hidden') + '>' +
       campo('Nombre completo del tercero', 'terceroNombre', x.terceroNombre, 'text', { ph: 'Como figura en su cuenta' }) +
       campo('CI del tercero', 'terceroCi', x.terceroCi) +
@@ -671,13 +646,18 @@
       campo('N° de cuenta del tercero', 'terceroCuenta', x.terceroCuenta) +
       campo('Respaldo', 'terceroRespaldo', x.terceroRespaldo, 'text', { ph: 'Ej. Carta de autorización del 15/03/2025', ancho: true }) +
       '</div></fieldset>' +
-      '<fieldset class="ancho"><legend>Seguridad social e impuestos</legend><div class="form">' +
-      campo('CUA / NUA (Gestora)', 'cua', x.cua) + campo('Código dependiente RC-IVA (CUR)', 'codDependiente', x.codDependiente, 'text', { ayuda: 'Código del F-110 (ej. 1234567010)' }) +
-      campo('Código Caja de Salud', 'cajaSaludCod', x.cajaSaludCod, 'text', { ph: 'Vacío = el de la empresa' }) + campo('Código AFP (Ministerio)', 'afpCod', x.afpCod || '3') +
+      '<fieldset class="ancho"><legend>Seguridad social e impuestos</legend>' +
+      '<h4 class="sub-ss">Impuestos Nacionales (SIN) · RC-IVA</h4><div class="form">' +
+      campo('Código dependiente RC-IVA (CUR)', 'codDependiente', x.codDependiente, 'text', { ayuda: 'Código del F-110 (ej. 1234567010)' }) +
+      '</div><h4 class="sub-ss">Gestora Pública (AFP)</h4><div class="form">' +
+      campo('CUA / NUA (Gestora)', 'cua', x.cua) + campo('Código AFP (Ministerio)', 'afpCod', x.afpCod || '3') +
       campo('¿Aporta a la AFP?', 'aportaAfp', x.aportaAfp === undefined ? '1' : x.aportaAfp, 'select', { opciones: [['1', 'Sí'], ['0', 'No']] }) +
       campo('¿Jubilado?', 'jubilado', x.jubilado || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí']] }) +
-      campo('¿Persona con discapacidad?', 'discapacidad', x.discapacidad || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí']] }) +
       campo('Tipo de asegurado (Gestora)', 'tipoAsegurado', x.tipoAsegurado || 'D', 'select', { opciones: [['D', 'Dependiente'], ['M', 'Minero'], ['E', 'Estacional'], ['CL', 'Consultor en línea']] }) +
+      '</div><h4 class="sub-ss">Caja de Salud</h4><div class="form">' +
+      campo('Código Caja de Salud', 'cajaSaludCod', x.cajaSaludCod, 'text', { ph: 'Vacío = el de la empresa' }) +
+      '</div><h4 class="sub-ss">Ministerio de Trabajo</h4><div class="form">' +
+      campo('¿Persona con discapacidad?', 'discapacidad', x.discapacidad || '0', 'select', { opciones: [['0', 'No'], ['1', 'Sí']] }) +
       campo('Clasificación laboral (Ministerio)', 'clasificacion', x.clasificacion || '4') + campo('Modalidad de contrato (Ministerio)', 'modalidad', x.modalidad || '1') +
       campo('Tipo de contrato (Ministerio)', 'tipoContrato', x.tipoContrato || '1') + campo('Sucursal (Ministerio)', 'sucursal', x.sucursal || '1') +
       '</div></fieldset>' + campo('Notas', 'notas', x.notas, 'textarea', { ancho: true }) + '</form>';
@@ -727,8 +707,12 @@
     U.$$('[data-pe]', barra).forEach(function (b) { b.onclick = function () { ver(+b.dataset.pe); }; });
     f._verPest = function (el) { grupos.forEach(function (g, i) { if (g[1].some(function (c) { return c.contains(el); })) ver(i); }); };
     ver(0);
-    var sel = U.$('[name="terceroActivo"]', f), bloque = U.$('#terceroCampos', f), ayuda = U.$('[data-ayuda-tercero]', f);
-    if (sel && bloque) sel.addEventListener('change', function () { var si = sel.value === '1'; bloque.hidden = !si; if (ayuda) ayuda.hidden = !si; });
+    var sel = U.$('[name="terceroActivo"]', f), bloque = U.$('#terceroCampos', f), ayuda = U.$('[data-ayuda-tercero]', f), bt = U.$('#btnTercero', f), est = U.$('#terceroEstado', f);
+    if (sel && bloque && bt) bt.onclick = function () {
+      var si = sel.value !== '1'; sel.value = si ? '1' : '0'; bloque.hidden = !si; if (ayuda) ayuda.hidden = !si;
+      bt.textContent = si ? 'Quitar pago a tercero' : '+ Pagar a un tercero autorizado';
+      if (est) est.textContent = si ? 'Activo: el banco paga al tercero.' : 'No: se paga al trabajador.';
+    };
   }
   V.formEmpleado = formEmpleado;
 
