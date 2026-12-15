@@ -80,7 +80,7 @@
       '<form id="fPanel" class="acceso-form" onsubmit="return false">' +
       '<input type="email" id="panCorreo" autocomplete="username" placeholder="Correo del Panel" aria-label="Correo del Panel" required>' +
       '<div class="clave-caja"><input type="password" id="panClave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña" required>' +
-      '<button type="button" class="ver-clave" id="verClave" aria-label="Mostrar contraseña" title="Mostrar contraseña">' + OJO + '<span>Ver</span></button></div>' +
+      '<button type="button" class="ver-clave" id="verClave" aria-label="Mostrar contraseña" title="Mostrar contraseña">' + OJO + '</button></div>' +
       '<button class="btn btn-primario" id="btnPanel" type="submit">Entrar</button><div id="panAvance" class="suave peq"></div></form>' +
       '<details class="acceso-google"><summary>Entrar con Google (acceso anterior)</summary>' +
       '<button class="btn btn-google" id="btnGoogle">' + G_ICONO + 'Entrar con Google</button></details>');
@@ -88,7 +88,7 @@
     el.querySelector('#verClave').onclick = function () {
       var c = el.querySelector('#panClave'), ver = c.type === 'password';
       c.type = ver ? 'text' : 'password';
-      this.innerHTML = (ver ? OJO_NO : OJO) + '<span>' + (ver ? 'Ocultar' : 'Ver') + '</span>';
+      this.innerHTML = ver ? OJO_NO : OJO;
       this.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); this.title = this.getAttribute('aria-label');
       c.focus();
     };

@@ -1,8 +1,8 @@
 {
-  "version": "36",
-  "fecha": "14/12/2026",
+  "version": "37",
+  "fecha": "15/12/2026",
   "novedades": [
-    "Ingreso: logo NUMMEROS y «Sistema RRHH» arriba; las casillas para entrar, abajo al centro.",
-    "La contraseña tiene un botón «Ver» para mostrar lo que escribes (y «Ocultar» para esconderla)."
+    "Ingreso: el ojo para ver la contraseña ahora es solo un ícono.",
+    "El logo NUMMEROS se enciende como un letrero de neón y brilla suave; las casillas aparecen con una animación."
   ]
 }

@@ -53,7 +53,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 36, desde el 14/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 37, desde el 15/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -147,7 +147,8 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   Cerrado, el tercero muestra SOLO el botón (`fieldset.tercero.cerrado`, sin borde ni título). Seguridad social: 4 recuadros (fieldsets) propios:
   SIN (RC-IVA) · Gestora · Caja de Salud · Ministerio de Trabajo (versión 34). Inicio: solo la imagen grande.
 - **Ingreso (versión 35)**: foto `los-cuatro-oscuro.jpg` a pantalla completa (`.acceso`) ; arriba al centro logo NUMMEROS blanco + «Sistema RRHH» (`.acceso-marca`); abajo al centro
-  solo las casillas y «Entrar», difuminadas (`.acceso-flota`, backdrop-filter), sin recuadro. Contraseña con botón «Ver / Ocultar» (`#verClave`) — versión 36. Jhonny pidió así: no volver a meterlo en una tarjeta.
+  solo las casillas y «Entrar», difuminadas (`.acceso-flota`, backdrop-filter), sin recuadro. Contraseña con ícono de ojo, sin fondo ni texto (`#verClave`).
+  Animaciones (versión 37, tomadas del artefacto «Neón NUMMEROS» en verde): logo con arranque de tubo + respiración (`nmArranque`, `nmRespira`), casillas suben al aparecer (`nmSube`). Jhonny pidió así: no volver a meterlo en una tarjeta.
   Modo oscuro = interruptor `#btnTema.interruptor`
   (`role=switch`, `aria-checked` lo pone `aplicarTema` en `app.js`). Regla global `[hidden] { display: none !important; }`. Al guardar, si falta un dato obligatorio se abre su pestaña.
 - **Documentos y envíos** (versión 30, `js/puente.js` + `js/envios.js`): documentos de cada trabajador en el Drive de info@contaxbolivia.com
