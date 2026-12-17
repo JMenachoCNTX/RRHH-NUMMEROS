@@ -64,8 +64,7 @@
     var h = '<section class="portada portada-grande" style="background-image:url(assets/fotos/arquimedes-saludo-claro.jpg)"><div class="txt">' +
       '<span class="kicker">NUMMEROS × CONTAX</span><h1>Recursos Humanos sin hojas de cálculo</h1>' +
       '<p>Tu personal, las planillas de sueldos y todos los archivos para bancos, Ministerio de Trabajo, Gestora, Caja de Salud e Impuestos en un solo lugar.</p>' +
-      '<div class="acciones">' + (emp ? '<a class="btn btn-primario" href="#/planilla">' + ic('planilla') + 'Planilla de ' + Calc.MESES[ps.mes - 1] + '</a><a class="btn" href="#/personal">' + ic('personal') + 'Ver personal</a>'
-        : '<a class="btn btn-primario" href="#/empresas">' + ic('mas') + 'Registrar la primera empresa</a>') + '</div></div></section>';
+      '</div></section>';
 
     cont.innerHTML = h;
   };

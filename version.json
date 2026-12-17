@@ -1,9 +1,9 @@
 {
-  "version": "46",
+  "version": "47",
   "fecha": "17/12/2026",
   "novedades": [
-    "Menú solo con íconos en relieve: el nombre aparece al pasar el cursor o al abrirlo con el botón ☰. Botones de arriba con el estilo del interruptor de modo oscuro.",
-    "Planilla del mes: clip junto a «Facturas F-110» para adjuntar el Formulario 110 de cada trabajador; el sistema lee el importe, tú lo confirmas y se descuenta del RC-IVA.",
-    "Contratos y cartas: la lista muestra solo personal activo."
+    "Todos los botones ahora son solo íconos (impresora, ojo, Excel…): el nombre aparece al pasar el cursor.",
+    "Sin íconos en relieve; menú con efecto al pasar el cursor y cambio de modo claro/oscuro con animación.",
+    "Inicio limpio, como presentación, y letra Questrial de la marca NUMMEROS."
   ]
 }

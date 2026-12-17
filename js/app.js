@@ -23,9 +23,8 @@
     U.$('#menu').innerHTML = RUTAS.map(function (r) {
       if (r.grupo) return '<div class="grupo">' + r.grupo + '</div>';
       return '<a href="#/' + r.id + '"' + (r.id === actual ? ' class="activo" aria-current="page"' : '') + ' title="' + r.titulo + '" aria-label="' + r.titulo + '">' +
-        (window.Relieve ? '<span class="relieve relieve-menu" data-icono="' + r.id + '" data-modo="dark" data-recorte="1" aria-hidden="true"></span>' : V.ic(r.icono)) + '<span class="txt">' + r.titulo + '</span></a>';
+        V.ic(r.icono) + '<span class="txt">' + r.titulo + '</span></a>';
     }).join('');
-    if (window.Relieve) Relieve.dibujar(U.$('#menu'));
   }
 
   function pintarEmpresas() {
@@ -41,24 +40,10 @@
     if (t === 'claro' || t === 'oscuro') document.documentElement.setAttribute('data-tema', t);
     else document.documentElement.removeAttribute('data-tema');
     var osc = t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
-    if (window.Relieve) Relieve.dibujar();
     var b = document.getElementById('btnTema'); if (b) { b.setAttribute('aria-checked', String(osc)); b.title = osc ? 'Modo oscuro encendido: clic para apagarlo' : 'Modo oscuro apagado: clic para encenderlo'; }
   }
 
-  /* Ícono en relieve junto al título de cada pantalla (versión 45). Se vuelve a poner cuando la pantalla se repinta sola. */
-  function decorar() {
-    if (!window.Relieve) return;
-    var id = ((location.hash || '#/inicio').replace(/^#\/?/, '').split('/')[0]) || 'inicio';
-    var txt = document.querySelector('#vista .portada .txt');
-    if (txt && !txt.querySelector('.relieve')) {
-      var s = document.createElement('span');
-      s.className = 'relieve relieve-portada'; s.setAttribute('data-icono', Relieve.nombres.indexOf(id) >= 0 ? id : 'reporte'); s.setAttribute('aria-hidden', 'true');
-      txt.insertBefore(s, txt.firstChild);
-    }
-    var iv = document.getElementById('iconoVista');
-    if (iv) iv.setAttribute('data-icono', Relieve.nombres.indexOf(id) >= 0 ? id : 'reporte');
-    Relieve.dibujar(document.getElementById('vista')); if (iv) Relieve.dibujar(iv.parentNode);
-  }
+  function decorar() { /* versión 47: sin íconos en relieve */ }
   var ultimaPant = '';
   function navegar() {
     var partes = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/');
@@ -149,7 +134,19 @@
     U.$('#btnTema').addEventListener('click', function () {
       var oscuroAhora = document.documentElement.getAttribute('data-tema') === 'oscuro' ||
         (!document.documentElement.getAttribute('data-tema') && matchMedia('(prefers-color-scheme: dark)').matches);
-      D.tema(oscuroAhora ? 'claro' : 'oscuro'); aplicarTema();
+      var cambiar = function () { D.tema(oscuroAhora ? 'claro' : 'oscuro'); aplicarTema(); };
+      var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !quieto) {
+        var r = this.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        var radio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        document.startViewTransition(cambiar).ready.then(function () {
+          document.documentElement.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radio + 'px at ' + x + 'px ' + y + 'px)'] },
+            { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+        });
+      } else {
+        document.documentElement.classList.add('tema-cambiando'); cambiar();
+        setTimeout(function () { document.documentElement.classList.remove('tema-cambiando'); }, 600);
+      }
     });
     /* En computadora: el botón alterna el menú compacto (solo iconos). En celular: abre el menú. */
     var aplicarMenuMini = function () { U.$('#app').classList.toggle('menu-mini', !D.get().menuFijo); };

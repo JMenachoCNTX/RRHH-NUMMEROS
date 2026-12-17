@@ -885,41 +885,63 @@ textarea[name="texto"] { min-height: 260px; font: 14px/1.5 "Times New Roman", Ti
 .contrato-m .ca-firmas { margin-top: 0; padding-top: 70pt; break-inside: avoid; page-break-inside: avoid; }
 .contrato-m .cm-agua { position: absolute; top: 380pt; }
 
-/* ---------- Íconos en relieve (versión 45, del artefacto «Web NUMMEROS») ---------- */
-.relieve { display: block; width: 76px; height: 76px; border-radius: 18px; overflow: hidden; flex: none; }
-.relieve svg { display: block; width: 100%; height: 100%; }
-.relieve-portada { width: 68px; height: 68px; margin-bottom: 14px; box-shadow: 0 10px 24px rgba(5, 31, 32, .18); animation: nmAparece .6s .15s ease both; }
-.portada-grande .relieve-portada { width: 84px; height: 84px; border-radius: 22px; }
-.vacio-relieve { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px; text-align: center; }
-.vacio-relieve .relieve { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 10px 24px rgba(5, 31, 32, .15); }
-.vacio-relieve p { color: var(--texto-suave); max-width: 340px; }
-.vista-previa .vacio-relieve p { color: #2E4A40; }
-@media (prefers-reduced-motion: reduce) { .relieve-portada { animation: none; } }
-.relieve-titulo { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 4px 10px rgba(5, 31, 32, .15); margin-right: 2px; }
-@media (max-width: 600px) { .relieve-titulo { display: none; } }
+/* ---------- Versión 47 ---------- */
+/* Letra del cuerpo: Questrial (la de la marca NUMMEROS en el artefacto «Web NUMMEROS»); títulos y botones Akshar */
+:root { --cuerpo: Questrial, "Avenir Next", "Segoe UI", sans-serif; }
 
-/* ---------- Menú con íconos en relieve y botones tipo interruptor (versión 46) ----------
-   Menú compacto por defecto: solo íconos; al pasar el cursor (o con ☰) se abre y se ve el texto. */
-.menu a { padding: 5px 8px; gap: 12px; }
-.menu a .relieve-menu { width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(142, 182, 155, .35), 0 4px 10px rgba(0, 0, 0, .25); transition: transform .2s, box-shadow .2s; }
-.menu a:hover .relieve-menu { transform: scale(1.06); box-shadow: 0 0 0 1.5px #8EB69B, 0 6px 14px rgba(0, 0, 0, .3); }
-.menu a.activo .relieve-menu { box-shadow: 0 0 0 2px #DAF1DE, 0 6px 14px rgba(0, 0, 0, .3); }
+/* Estado vacío con ícono plano */
+.vacio-plano { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; text-align: center; color: var(--texto-suave); }
+.vacio-plano svg { width: 44px; height: 44px; color: #8EB69B; stroke-width: 1.4; }
+.vacio-plano p { max-width: 340px; }
+
+/* Menú: íconos planos; efecto al pasar el cursor (barra de luz, fondo, ícono se desliza) */
+.menu a { position: relative; transition: background-color .25s, color .25s, padding-left .25s; }
+.menu a::before { content: ""; position: absolute; left: -14px; top: 50%; width: 4px; height: 0; border-radius: 0 4px 4px 0; background: #8EB69B; transform: translateY(-50%); transition: height .25s ease; }
+.menu a:hover::before { height: 60%; }
+.menu a.activo::before { height: 80%; background: #DAF1DE; }
+.menu a svg { transition: transform .25s ease, color .25s; }
+.menu a:hover svg { transform: translateX(2px) scale(1.12); color: #DAF1DE; }
+.menu a:hover { background: rgba(142, 182, 155, .16); }
+.menu a .txt { transition: opacity .25s ease .05s, transform .25s ease .05s; }
+.menu a:hover .txt { transform: translateX(3px); }
 @media (min-width: 901px) {
-  .app.menu-mini .lateral .menu a { padding-left: 5px; padding-right: 5px; }
-  .app.menu-mini .lateral:not(:hover) .menu { gap: 8px; align-items: center; }
-  .app.menu-mini .lateral:not(:hover) .menu a { justify-content: center; padding: 3px; }
-  .app.menu-mini .lateral:not(:hover) .menu a.activo { background: transparent; }
+  .app.menu-mini .lateral:not(:hover) .menu { align-items: center; }
+  .app.menu-mini .lateral:not(:hover) .menu a { justify-content: center; padding: 10px; }
+  .app.menu-mini .lateral:not(:hover) .menu a svg { width: 20px; height: 20px; }
+  .app.menu-mini .lateral .menu a .txt { animation: nmAparece .3s ease both; }
 }
+
+/* Cambio de tema: transición suave (círculo con View Transitions; si no hay, fundido de colores) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; }
+html.tema-cambiando *, html.tema-cambiando *::before, html.tema-cambiando *::after {
+  transition: background-color .5s ease, color .5s ease, border-color .5s ease, fill .5s ease, stroke .5s ease !important; }
+.interruptor .it-perilla { transition: transform .35s cubic-bezier(.5, 1.6, .4, 1), background-color .35s; }
+
 /* Botones de la barra como el interruptor de modo oscuro: píldora con borde, solo ícono */
 .barra .btn-menu, .barra .btn-salir, .barra .estado-nube { height: 32px; min-width: 48px; padding: 0 12px; border-radius: 999px; border: 1px solid #8EB69B; background: #DAF1DE; color: #235347;
-  display: inline-flex; align-items: center; justify-content: center; gap: 0; transform: none; }
-.barra .btn-menu:hover, .barra .btn-salir:hover { background: #c8e6cf; transform: none; }
+  display: inline-flex; align-items: center; justify-content: center; gap: 0; }
 .barra .btn-menu svg, .barra .btn-salir svg, .barra .estado-nube svg { width: 16px; height: 16px; }
 .barra .btn-salir .usuario-nube, .barra .estado-nube span { display: none !important; }
 :root[data-tema="oscuro"] .barra .btn-menu, :root[data-tema="oscuro"] .barra .btn-salir, :root[data-tema="oscuro"] .barra .estado-nube { background: #163832; border-color: #235347; color: #8EB69B; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) .barra .btn-menu, :root:not([data-tema="claro"]) .barra .btn-salir, :root:not([data-tema="claro"]) .barra .estado-nube { background: #163832; border-color: #235347; color: #8EB69B; }
 }
+
+/* TODOS los botones solo con ícono (js/botones.js); el nombre aparece en una etiqueta al pasar el cursor */
+.btn.solo-icono { gap: 0; min-width: 48px; height: 36px; padding: 0 14px; border-radius: 999px; border-width: 1px; }
+.btn.solo-icono.btn-sm { min-width: 40px; height: 30px; padding: 0 10px; }
+.btn.solo-icono svg { width: 17px; height: 17px; margin: 0; }
+.btn.solo-icono.btn-sm svg { width: 15px; height: 15px; }
+.btn.solo-icono:not(.btn-primario):not(.btn-peligro) { background: #DAF1DE; border-color: #8EB69B; color: #235347; }
+:root[data-tema="oscuro"] .btn.solo-icono:not(.btn-primario):not(.btn-peligro) { background: #163832; border-color: #235347; color: #8EB69B; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn.solo-icono:not(.btn-primario):not(.btn-peligro) { background: #163832; border-color: #235347; color: #8EB69B; } }
+.btn.solo-icono .btn-txt { display: none; }
+.btn.solo-icono .btn-num { font: 700 12px var(--display); margin-left: 5px; }
+.punta-tip { position: fixed; z-index: 9999; pointer-events: none; background: #051F20; color: #DAF1DE; font: 600 13px var(--display); letter-spacing: .02em; padding: 6px 10px;
+  border-radius: 8px; box-shadow: 0 6px 18px rgba(5, 31, 32, .25); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; white-space: nowrap; max-width: 320px; }
+.punta-tip.ver { opacity: 1; transform: none; }
+.menu a .relieve-menu, .relieve-titulo { display: none; }
 
 /* Clip de F-110 en la planilla (versión 46) */
 .clip-f110 { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; height: 26px; min-width: 30px; padding: 0 7px; border-radius: 999px; border: 1px solid #8EB69B;
@@ -928,6 +950,3 @@ textarea[name="texto"] { min-height: 260px; font: 14px/1.5 "Times New Roman", Ti
 .clip-f110.con { background: #235347; color: #DAF1DE; border-color: #235347; }
 .clip-f110:hover { filter: brightness(1.06); }
 :root[data-tema="oscuro"] .clip-f110:not(.con) { background: #163832; border-color: #235347; color: #8EB69B; }
-.menu a .relieve-menu svg { width: 100%; height: 100%; }
-.barra .relieve-titulo svg { width: 100%; height: 100%; }
-.barra .relieve-titulo { border-radius: 50%; }

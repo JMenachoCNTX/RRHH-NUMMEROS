@@ -51,22 +51,14 @@
     var t = document.documentElement.getAttribute('data-tema');
     return t === 'oscuro' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
   }
+  /* Versión 47: Jhonny pidió quitar el relieve de todo el sistema. Los estados vacíos usan un ícono plano. */
+  var PLANO = { finiquitos: 'finiquito', cartas: 'mensaje', certificados: 'certificado', reporte: 'grafico' };
   var Relieve = {
     nombres: Object.keys(G),
-    dibujar: function (raiz) {
-      var m = oscuro() ? 'dark' : 'light';
-      (raiz || document).querySelectorAll('[data-icono]').forEach(function (el) {
-        var mm = el.dataset.modo || m;
-        if (el.dataset.dibujado === mm + el.dataset.icono) return;
-        el.innerHTML = icono(el.dataset.icono, mm); if (el.dataset.recorte) el.firstChild.setAttribute('viewBox', '38 38 164 164'); el.dataset.dibujado = mm + el.dataset.icono;
-      });
-    },
-    /* Estado vacío: ícono en relieve + texto */
+    dibujar: function () { },
     vacio: function (nombre, texto) {
-      return '<div class="vacio-relieve"><span class="relieve" data-icono="' + nombre + '" role="img" aria-label=""></span><p>' + texto + '</p></div>';
+      return '<div class="vacio-plano">' + V.ic(PLANO[nombre] || nombre) + '<p>' + texto + '</p></div>';
     }
   };
-  /* Al cambiar el tema del sistema operativo */
-  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { Relieve.dibujar(); }); } catch (err) { /* navegador antiguo */ }
   global.Relieve = Relieve;
 })(window);

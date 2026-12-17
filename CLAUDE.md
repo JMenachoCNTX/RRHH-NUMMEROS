@@ -54,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 46, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 47, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -238,7 +238,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   cuando Jhonny lo envíe (solo cambiar `armar` del tipo `contrato`; no subir el contrato real al repo). Varias hojas: `.contrato-m` (display block) corre
   de hoja en hoja al imprimir (probado con Chrome).
 
-## Íconos en relieve (versión 45)
+## Íconos en relieve (versión 45) — QUITADOS en la versión 47 (a Jhonny no le gustaron: no volver a usarlos)
 - `js/relieve.js` (`Relieve.dibujar`, `Relieve.vacio`, `Relieve.nombres`): copia del dibujo del artefacto «Web NUMMEROS» (placa circular en relieve,
   sombra larga en diagonal, filo de luz), en SVG, con colores de modo claro/oscuro. Trazos en cuadrícula 100×100 en `G` (un ícono por ruta: inicio, planilla,
   generar, historial, personal, certificados, aguinaldos, finiquitos, cartas, control, empresas, configuracion + reporte, aprobado, seguridad, buscar).
@@ -256,3 +256,14 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   Con sesión del Panel sube el archivo al Drive como documento del trabajador (tipo «Formulario F-110»). No probado con un F-110 real del SIAT: ajustar `F110.buscarImporte` si falla.
 - **Contratos y cartas**: la lista solo muestra personal ACTIVO (un retirado solo si se abre un documento suyo guardado). Certificados siguen con todos (se piden al retirarse).
 - Pendiente: bot de Telegram para mandar los archivos generados (como los otros bots de Jhonny).
+
+## Versión 47: botones solo ícono, sin relieve
+- **Nada en relieve** (Jhonny: «se ven feos»). Menú con los íconos planos de `V.ic`; `Relieve.vacio` ahora da un ícono plano (`.vacio-plano`) y `Relieve.dibujar` no hace nada.
+- **Todos los botones `.btn` solo con ícono** (`js/botones.js`, MutationObserver sobre toda la página): ícono según el texto (`REGLAS`: imprimir → impresora,
+  ver → ojo, PDF, Excel, banco, guardar, borrar…); el texto queda en `.btn-txt` oculto + `aria-label`, y una etiqueta propia (`.punta-tip`, `data-tip`) lo muestra
+  al pasar el cursor o con el teclado. Excepciones: `data-con-texto` y la barra de arriba. Las pestañas/subpestañas (`.pestanas button`) y chips conservan el nombre.
+  Si un botón sale con un ícono que no corresponde, agregar una regla en `REGLAS` o ponerle un `ic()` propio.
+- Menú: efecto al pasar el cursor (barra de luz a la izquierda, fondo y el ícono se desliza). Cambio de tema con View Transitions (círculo que se abre desde el
+  interruptor); sin soporte, fundido de colores (`html.tema-cambiando`).
+- Letra del cuerpo: **Questrial** (la del artefacto «Web NUMMEROS»); títulos y botones Akshar. Antes el cuerpo usaba Century Gothic (que es de CONTAX).
+- Inicio: solo la presentación (sin botones de acceso rápido).
