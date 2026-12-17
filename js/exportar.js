@@ -565,6 +565,91 @@
   };
 
   /* ---------- Plantilla vacía para cargar personal ---------- */
+  /* ---------- Finiquito (Excel con fórmulas, mismo orden que el formulario del Ministerio) ---------- */
+  X.NOMBRES.finiquito = 'Finiquito';
+  X.finiquito = function (empresa, k, f, r) {
+    var ws = {}, fila = 0;
+    var F = function (b, color, sz) { return { name: 'Century Gothic', sz: sz || 9, bold: !!b, color: color ? { rgb: color } : undefined }; };
+    var cel = function (c, rr, v, st, z, fo) {
+      var o = { t: fo || typeof v === 'number' ? 'n' : 's', v: v === undefined || v === null ? '' : v, s: st || { font: F() } };
+      if (z) o.z = z; if (fo) o.f = fo;
+      ws[XLSX.utils.encode_cell({ c: c, r: rr })] = o;
+      return XLSX.utils.encode_cell({ c: c, r: rr });
+    };
+    var M = '#,##0.00';
+    var cab = { font: F(true, 'FFFFFF'), fill: { patternType: 'solid', fgColor: { rgb: '235347' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
+    var tot = { font: F(true, 'FFFFFF'), fill: { patternType: 'solid', fgColor: { rgb: '0B2B26' } } };
+    var sec = { font: F(true, '0B2B26', 10) };
+    var gris = { font: F(false, '557363') };
+    var neg = { font: F(true, '0B2B26') };
+    var c2 = function (o) { return JSON.parse(JSON.stringify(o)); };
+    cel(0, fila++, 'FINIQUITO — LIQUIDACIÓN DE BENEFICIOS SOCIALES', { font: F(true, '0B2B26', 13) });
+    cel(0, fila++, U.mayus(empresa.razonSocial) + ' | NIT: ' + (empresa.nit || '') + ' | Expresado en bolivianos', { font: F(false, '235347') });
+    fila++;
+    cel(0, fila++, 'I. DATOS GENERALES', sec);
+    var ci = (k.ci || '') + (k.complemento ? '-' + k.complemento : '') + (k.expedido ? ' ' + k.expedido : '');
+    [['Razón social', U.mayus(empresa.razonSocial)], ['Rama de actividad económica', f.rama || ''], ['Domicilio de la empresa', empresa.direccion || ''],
+      ['Nombre del trabajador', U.mayus(U.nombreCompleto(k))], ['Estado civil', f.estadoCivil || ''], ['Domicilio del trabajador', f.domicilio || ''],
+      ['Profesión u ocupación', k.cargo || ''], ['C.I.', ci], ['Fecha de ingreso', U.fecha(f.fechaIngreso)], ['Fecha de retiro', U.fecha(f.fechaRetiro)],
+      ['Motivo del retiro', U.mayus(Doc.MOTIVOS[r.motivo] || r.motivo)]].forEach(function (d) { cel(0, fila, d[0], gris); cel(1, fila++, d[1], neg); });
+    cel(0, fila, 'Remuneración mensual', gris); cel(1, fila++, r2(f.remuneracion || k.sueldoBasico), neg, M);
+    fila++;
+    cel(0, fila, 'Tiempo de servicio', gris); cel(1, fila, 'Años', cab); cel(2, fila, 'Meses', cab); cel(3, fila++, 'Días', cab);
+    var rT = fila; cel(1, fila, r.tiempo.anios, neg, '0'); cel(2, fila, r.tiempo.meses, neg, '0'); cel(3, fila++, r.tiempo.dias, neg, '0');
+    var A = 'B' + (rT + 1), Me = 'C' + (rT + 1), Di = 'D' + (rT + 1);
+    fila++;
+    cel(0, fila++, 'II. REMUNERACIÓN PROMEDIO INDEMNIZABLE (3 ÚLTIMOS MESES)', sec);
+    var meses = f.mesesNombres || ['Mes 1', 'Mes 2', 'Mes 3'];
+    ['Concepto'].concat(meses).concat(['Totales']).forEach(function (t, c) { cel(c, fila, t, c2(cab)); }); fila++;
+    var rA = fila; cel(0, fila, 'A) Remuneración mensual'); r.sueldos.forEach(function (v, i) { cel(1 + i, fila, v, null, M); }); cel(4, fila, r2(r.sueldos[0] + r.sueldos[1] + r.sueldos[2]), neg, M, 'SUM(B' + (fila + 1) + ':D' + (fila + 1) + ')'); fila++;
+    var rB = fila; cel(0, fila, 'B) Otros conceptos percibidos' + (f.otrosConcepto ? ' (' + f.otrosConcepto + ')' : '')); r.otros.forEach(function (v, i) { cel(1 + i, fila, v, null, M); }); cel(4, fila, r2(r.otros[0] + r.otros[1] + r.otros[2]), neg, M, 'SUM(B' + (fila + 1) + ':D' + (fila + 1) + ')'); fila++;
+    cel(0, fila, 'Total', c2(tot));
+    ['B', 'C', 'D', 'E'].forEach(function (L, i) { cel(1 + i, fila, i < 3 ? r.totMes[i] : r.total3, c2(tot), M, L + (rA + 1) + '+' + L + (rB + 1)); });
+    var rTot = fila++;
+    cel(0, fila, 'III. Promedio indemnizable (total ÷ meses con datos)', neg);
+    var P = cel(4, fila, r.promedio, c2(tot), M, 'ROUND(E' + (rTot + 1) + '/MAX(1,COUNTIF(B' + (rTot + 1) + ':D' + (rTot + 1) + ',">0")),2)'); fila++;
+    fila++;
+    cel(0, fila, 'BENEFICIOS', c2(cab)); cel(1, fila, 'Detalle', c2(cab)); cel(2, fila, '', c2(cab)); cel(3, fila, '', c2(cab)); cel(4, fila, 'Bs', c2(cab)); fila++;
+    var ini = fila;
+    var linea = function (et, det, v, fo) { cel(0, fila, et); cel(1, fila, det, gris); cel(4, fila, v, null, M, fo); fila++; };
+    var forz = r.motivo === 'FORZOSO', conInd = r.cumple90 && r.motivo !== 'ART16';
+    linea('C) Desahucio (3 meses, retiro forzoso)', forz ? 'Corresponde' : 'No corresponde', r.desahucio, forz ? 'ROUND(' + P + '*3,2)' : null);
+    linea('D) Indemnización por tiempo de trabajo', 'años', r.indAnios, conInd ? 'ROUND(' + P + '*' + A + ',2)' : null);
+    linea('', 'meses', r.indMeses, conInd ? 'ROUND(' + P + '/12*' + Me + ',2)' : null);
+    linea('', 'días', r.indDias, conInd ? 'ROUND(' + P + '/360*' + Di + ',2)' : null);
+    cel(2, fila, r.agMeses, neg, '0'); cel(3, fila, r.agDias, neg, '0');
+    var agF = r.aguinaldoPagado || !r.cumple90 ? null : 'ROUND(' + P + '/12*C' + (fila + 1) + '+' + P + '/360*D' + (fila + 1) + ',2)';
+    linea('Aguinaldo de Navidad', r.aguinaldoPagado ? 'Ya pagado' : 'meses (C) y días (D) →', r.aguinaldo, agF);
+    cel(2, fila, r.vacProp, neg, '0.00');
+    linea('Vacación (duodécimas)', 'días (C) →', r.vacPropMonto, 'ROUND(' + P + '/30*C' + (fila + 1) + ',2)');
+    if (r.vacAnt) { cel(2, fila, r.vacAnt, neg, '0.00'); linea('Vacación gestiones anteriores', 'días (C) →', r.vacAntMonto, 'ROUND(' + P + '/30*C' + (fila + 1) + ',2)'); }
+    linea('Prima legal (si corresponde)', f.primaDetalle || '', r.prima);
+    var conAp = [];
+    r.otrosPagos.forEach(function (o) { if (o.aportes) conAp.push('E' + (fila + 1)); linea('Otros: ' + o.concepto, o.aportes ? 'Con aportes' : '', o.monto); });
+    cel(0, fila, 'IV. TOTAL BENEFICIOS SOCIALES', c2(tot)); [1, 2, 3].forEach(function (c) { cel(c, fila, '', c2(tot)); });
+    var TB = cel(4, fila, r.totalBeneficios, c2(tot), M, 'SUM(E' + (ini + 1) + ':E' + fila + ')'); fila++;
+    fila++;
+    cel(0, fila, 'E) DEDUCCIONES', c2(cab)); [1, 2, 3].forEach(function (c) { cel(c, fila, '', c2(cab)); }); cel(4, fila, 'Bs', c2(cab)); fila++;
+    var iniD = fila;
+    r.deducciones.forEach(function (d) {
+      cel(0, fila, d.concepto);
+      cel(4, fila, d.monto, null, M, d.auto && conAp.length ? 'ROUND((' + conAp.join('+') + ')*' + Calc.num(f.afpPct || 12.71) + '/100,2)' : null); fila++;
+    });
+    if (!r.deducciones.length) { cel(0, fila, 'Sin deducciones', gris); cel(4, fila, 0, null, M); fila++; }
+    cel(0, fila, 'Total deducciones', c2(tot)); [1, 2, 3].forEach(function (c) { cel(c, fila, '', c2(tot)); });
+    var TD = cel(4, fila, r.totalDeducciones, c2(tot), M, 'SUM(E' + (iniD + 1) + ':E' + fila + ')'); fila++;
+    fila++;
+    cel(0, fila, 'V. IMPORTE LÍQUIDO A PAGAR (C + D − E)', c2(tot)); [1, 2, 3].forEach(function (c) { cel(c, fila, '', c2(tot)); });
+    cel(4, fila, r.liquido, c2(tot), M, TB + '-' + TD); fila++;
+    cel(0, fila++, 'Son: ' + Calc.numeroALetras(r.liquido), gris);
+    cel(0, fila++, 'Plazo de pago: 15 días calendario desde el retiro' + (r.fechaLimite ? ' (hasta el ' + U.fecha(r.fechaLimite) + ')' : '') + '. Después se paga actualizado + 30 % de multa (D.S. 28699, art. 9).', { font: { name: 'Century Gothic', sz: 8, italic: true, color: { rgb: '557363' } } });
+    ws['!ref'] = XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: 4, r: fila } });
+    ws['!cols'] = [44, 30, 13, 13, 15].map(function (w) { return { wch: w }; });
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Finiquito');
+    XLSX.writeFile(wb, X.NOMBRES.finiquito + ' - ' + U.nombreCompleto(k) + ' - ' + U.fecha(f.fechaRetiro).replace(/\//g, '-') + '.xlsx');
+  };
+
   X.plantillaPersonal = function () {
     var ej = ['1234567', '', 'SC', 'Juan Carlos', 'Pérez', 'López', '', 'M', '15/03/1990', 'BOLIVIANA', '70000000', 'correo@ejemplo.com', 'Asistente', 'Lu - Vi 08:00 - 16:00',
       '01/01/2025', '', '', 'ACTIVO', 3300, 'GANADERO', '1234567890', '12345678', '1234567010', '', ''];

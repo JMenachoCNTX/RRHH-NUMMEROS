@@ -256,6 +256,77 @@
     };
   }
 
+  /* Tiempo de servicio comercial (meses de 30 días), contando el día de ingreso y el de retiro.
+     Ej.: 04/06/2024 → 31/10/2024 = 0 años, 4 meses, 28 días (como el finiquito del Ministerio). */
+  function tiempoServicio(desdeIso, hastaIso) {
+    var a = aFecha(desdeIso), b = aFecha(hastaIso);
+    if (!a || !b || b < a) return { anios: 0, meses: 0, dias: 0, diasTotales: 0 };
+    var m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+    var finMes = b.getDate() === ultimoDiaMes(b.getFullYear(), b.getMonth() + 1).getDate();
+    var d = finMes && a.getDate() === 1 ? 30 : b.getDate() - a.getDate() + 1;
+    if (d >= 30) { m += Math.floor(d / 30); d = d % 30; }
+    if (d < 0) { m -= 1; d += 30; }
+    var anios = Math.floor(m / 12), meses = m % 12;
+    return { anios: anios, meses: meses, dias: d, diasTotales: anios * 360 + meses * 30 + d };
+  }
+
+  /* Días de vacación por año según antigüedad (LGT art. 44): 1 a 5 años 15, 5 a 10 años 20, 10 o más 30 */
+  function diasVacacionAnual(anios) { return anios >= 10 ? 30 : anios >= 5 ? 20 : 15; }
+
+  /* Finiquito (formulario del Ministerio de Trabajo). Toda cifra vacía o null se calcula sola.
+     x: { motivo: VOLUNTARIO|FORZOSO|ART16|PLAZO, fechaIngreso, fechaRetiro, tiempo:{anios,meses,dias},
+          sueldos:[3], otros:[3], aguinaldoPagado, agMeses, agDias, vacDiasAnt, vacDiasProp, prima,
+          otrosPagos:[{concepto,monto,aportes}], deducciones:[{concepto,monto}], afpPct } */
+  function finiquito(x) {
+    var vac = function (v) { return v === '' || v === null || v === undefined; };
+    var auto = tiempoServicio(x.fechaIngreso, x.fechaRetiro);
+    var t = { anios: vac(x.tiempo && x.tiempo.anios) ? auto.anios : num(x.tiempo.anios), meses: vac(x.tiempo && x.tiempo.meses) ? auto.meses : num(x.tiempo.meses), dias: vac(x.tiempo && x.tiempo.dias) ? auto.dias : num(x.tiempo.dias) };
+    t.diasTotales = t.anios * 360 + t.meses * 30 + t.dias;
+    var sueldos = [0, 1, 2].map(function (i) { return num((x.sueldos || [])[i]); });
+    var otros = [0, 1, 2].map(function (i) { return num((x.otros || [])[i]); });
+    var totMes = sueldos.map(function (v, i) { return r2(v + otros[i]); });
+    var total3 = r2(totMes[0] + totMes[1] + totMes[2]);
+    var conDato = totMes.filter(function (v) { return v > 0; }).length || 1;
+    var promedio = r2(total3 / conDato);
+    var cumple90 = t.diasTotales >= 90;
+    var motivo = x.motivo || 'VOLUNTARIO';
+    var desahucio = motivo === 'FORZOSO' ? r2(promedio * 3) : 0;
+    var conIndem = cumple90 && motivo !== 'ART16';
+    var indAnios = conIndem ? r2(promedio * t.anios) : 0, indMeses = conIndem ? r2(promedio / 12 * t.meses) : 0, indDias = conIndem ? r2(promedio / 360 * t.dias) : 0;
+    var indemnizacion = r2(indAnios + indMeses + indDias);
+    /* Aguinaldo: del 1 de enero (o del ingreso) a la fecha de retiro */
+    var ret = aFecha(x.fechaRetiro), ini = ret ? ret.getFullYear() + '-01-01' : '';
+    var desdeAg = x.fechaIngreso && ini && x.fechaIngreso > ini ? x.fechaIngreso : ini;
+    var tAg = tiempoServicio(desdeAg, x.fechaRetiro);
+    var agM = vac(x.agMeses) ? Math.min(12, tAg.anios * 12 + tAg.meses) : num(x.agMeses), agD = vac(x.agMeses) && vac(x.agDias) ? (tAg.anios ? 0 : tAg.dias) : num(x.agDias);
+    var aguinaldo = cumple90 && !x.aguinaldoPagado ? r2(promedio / 12 * agM + promedio / 360 * agD) : 0;
+    /* Vacación: días de gestiones anteriores pendientes + duodécimas de la gestión actual */
+    var diasAnual = diasVacacionAnual(t.anios);
+    var propAuto = r2(diasAnual / 360 * (t.meses * 30 + t.dias));
+    var vacProp = vac(x.vacDiasProp) ? propAuto : num(x.vacDiasProp), vacAnt = num(x.vacDiasAnt);
+    var diario = promedio / 30;
+    var vacPropMonto = r2(diario * vacProp), vacAntMonto = r2(diario * vacAnt);
+    var prima = r2(num(x.prima));
+    var otrosPagos = (x.otrosPagos || []).filter(function (o) { return num(o.monto) > 0; }).map(function (o) { return { concepto: o.concepto || 'Otros', monto: r2(num(o.monto)), aportes: !!o.aportes }; });
+    var conAportes = otrosPagos.filter(function (o) { return o.aportes; }).reduce(function (s, o) { return s + o.monto; }, 0);
+    var afpPct = x.afpPct === undefined ? 12.71 : num(x.afpPct);
+    var deducciones = [];
+    if (conAportes > 0) deducciones.push({ concepto: 'Aportes laborales Gestora (' + String(afpPct).replace('.', ',') + ' %)', monto: r2(conAportes * afpPct / 100), auto: true });
+    (x.deducciones || []).forEach(function (d) { if (num(d.monto) > 0) deducciones.push({ concepto: d.concepto || 'Otro descuento', monto: r2(num(d.monto)) }); });
+    var totalOtros = r2(otrosPagos.reduce(function (s, o) { return s + o.monto; }, 0));
+    var totalBeneficios = r2(desahucio + indemnizacion + aguinaldo + vacPropMonto + vacAntMonto + prima + totalOtros);
+    var totalDeducciones = r2(deducciones.reduce(function (s, d) { return s + d.monto; }, 0));
+    var limite = ret ? new Date(ret.getFullYear(), ret.getMonth(), ret.getDate() + 15) : null;
+    return {
+      tiempo: t, tiempoAuto: auto, sueldos: sueldos, otros: otros, totMes: totMes, total3: total3, promedio: promedio, mesesPromedio: conDato,
+      cumple90: cumple90, motivo: motivo, desahucio: desahucio, indAnios: indAnios, indMeses: indMeses, indDias: indDias, indemnizacion: indemnizacion,
+      agMeses: agM, agDias: agD, aguinaldo: aguinaldo, aguinaldoPagado: !!x.aguinaldoPagado, diasAnualVac: diasAnual, vacPropAuto: propAuto, vacProp: vacProp, vacAnt: vacAnt,
+      vacPropMonto: vacPropMonto, vacAntMonto: vacAntMonto, vacaciones: r2(vacPropMonto + vacAntMonto), prima: prima, otrosPagos: otrosPagos, totalOtros: totalOtros,
+      deducciones: deducciones, totalBeneficios: totalBeneficios, totalDeducciones: totalDeducciones, liquido: r2(totalBeneficios - totalDeducciones),
+      fechaLimite: limite ? limite.getFullYear() + '-' + String(limite.getMonth() + 1).padStart(2, '0') + '-' + String(limite.getDate()).padStart(2, '0') : ''
+    };
+  }
+
   /* Número a letras (para boletas y certificados) */
   function numeroALetras(n) {
     n = r2(n);
@@ -290,7 +361,7 @@
     MESES: MESES, CONFIG_BASE: CONFIG_BASE, r2: r2, num: num, horas: horas, textoHoras: textoHoras, aFecha: aFecha,
     diasSugeridos: diasSugeridos, aniosCompletos: aniosCompletos, pctAntiguedad: pctAntiguedad,
     ansMonto: ansMonto, rcIva: rcIva, calcularFila: calcularFila, recargoHEDe: recargoHEDe, claveGrupo: claveGrupo, totalizar: totalizar,
-    calcularAguinaldo: calcularAguinaldo, numeroALetras: numeroALetras, ultimoDiaMes: ultimoDiaMes
+    calcularAguinaldo: calcularAguinaldo, tiempoServicio: tiempoServicio, diasVacacionAnual: diasVacacionAnual, finiquito: finiquito, numeroALetras: numeroALetras, ultimoDiaMes: ultimoDiaMes
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.Calc = api;

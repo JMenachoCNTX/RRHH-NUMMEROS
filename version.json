@@ -1,8 +1,8 @@
 {
-  "version": "40",
+  "version": "41",
   "fecha": "17/12/2026",
   "novedades": [
-    "Aguinaldos: botón «Cerrar aguinaldo» para guardar el cálculo y que ya no cambie; se puede reabrir o hacer otro cálculo aparte.",
-    "Aguinaldos: selector de grupo («Solo Yango», «Solo Junkers»…) para la tabla y todos los archivos."
+    "Nueva pantalla «Finiquitos»: calcula indemnización, desahucio, aguinaldo, vacación y descuentos con el formulario del Ministerio de Trabajo.",
+    "El finiquito se descarga en PDF (con hoja de cómo se calculó) y en Excel con fórmulas, y queda guardado en la ficha del trabajador."
   ]
 }

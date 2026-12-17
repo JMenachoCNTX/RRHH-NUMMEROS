@@ -242,6 +242,85 @@
     return hoja(html, { horizontal: true });
   };
 
+  /* ---------- Finiquito (formulario del Ministerio de Trabajo) ----------
+     f = datos guardados del finiquito (emp.finiquito), r = Calc.finiquito(...) */
+  Doc.MOTIVOS = { VOLUNTARIO: 'Retiro voluntario', FORZOSO: 'Retiro forzoso', ART16: 'Despido justificado (Art. 16 LGT)', PLAZO: 'Conclusión de contrato' };
+  function edad(nacIso, alIso) {
+    var n = Calc.aFecha(nacIso), a = Calc.aFecha(alIso) || new Date(); if (!n) return '';
+    var x = a.getFullYear() - n.getFullYear(); if (a.getMonth() < n.getMonth() || (a.getMonth() === n.getMonth() && a.getDate() < n.getDate())) x--; return x;
+  }
+  Doc.finiquito = function (empresa, k, f, r, opc) {
+    opc = opc || {};
+    var ci = e(k.ci) + (k.complemento ? '-' + e(k.complemento) : '') + (k.expedido ? ' ' + e(k.expedido) : '');
+    var dato = function (et, v, ancho) { return '<div class="fn-d' + (ancho ? ' fn-ancho' : '') + '"><span>' + et + '</span><b>' + (v === '' || v === null || v === undefined ? '&nbsp;' : v) + '</b></div>'; };
+    var fila = function (et, det, v, clase) { return '<tr' + (clase ? ' class="' + clase + '"' : '') + '><td>' + et + '</td><td class="fn-det">' + (det || '') + '</td><td class="n">' + (v === null ? '' : bs(v)) + '</td></tr>'; };
+    var t = r.tiempo, nombre = e(U.mayus(U.nombreCompleto(k)));
+    var meses = f.mesesNombres || ['', '', ''];
+    var h = encabezado(empresa, 'Finiquito', U.fecha(f.fechaDoc || U.hoyIso())) +
+      titulo('Finiquito', 'Liquidación de beneficios sociales · Expresado en bolivianos').replace('dn-titulo', 'dn-titulo fn-titulo') +
+      '<h4 class="fn-sec">I. Datos generales</h4><div class="fn-datos">' +
+      dato('Razón social o nombre de la empresa', e(U.mayus(empresa.razonSocial)), true) +
+      dato('Rama de actividad económica', e(f.rama || '')) + dato('Domicilio de la empresa', e(empresa.direccion || '')) +
+      dato('Nombre del trabajador', nombre, true) +
+      dato('Estado civil', e(f.estadoCivil || '')) + dato('Edad', edad(k.fechaNac, f.fechaRetiro)) +
+      dato('Domicilio del trabajador', e(f.domicilio || ''), true) +
+      dato('Profesión u ocupación', e(k.cargo || '')) + dato('C.I.', ci) +
+      dato('Fecha de ingreso', U.fecha(f.fechaIngreso)) + dato('Fecha de retiro', U.fecha(f.fechaRetiro)) +
+      dato('Motivo del retiro', e(U.mayus(Doc.MOTIVOS[r.motivo] || r.motivo))) + dato('Remuneración mensual', 'Bs ' + bs(f.remuneracion || k.sueldoBasico)) +
+      dato('Tiempo de servicio', t.anios + ' años, ' + t.meses + ' meses y ' + t.dias + ' días', true) + '</div>' +
+      '<h4 class="fn-sec">II. Liquidación de la remuneración promedio indemnizable en base a los 3 últimos meses</h4>' +
+      '<table class="dn-t fn-t"><thead><tr><th>Concepto</th>' + meses.map(function (m) { return '<th class="n">' + e(m) + '</th>'; }).join('') + '<th class="n">Totales</th></tr></thead><tbody>' +
+      '<tr><td>A) Remuneración mensual</td>' + r.sueldos.map(function (v) { return '<td class="n">' + bs(v) + '</td>'; }).join('') + '<td class="n">' + bs(r.sueldos[0] + r.sueldos[1] + r.sueldos[2]) + '</td></tr>' +
+      '<tr><td>B) Otros conceptos percibidos en el mes' + (f.otrosConcepto ? ' <span class="dn-gris">(' + e(f.otrosConcepto) + ')</span>' : '') + '</td>' + r.otros.map(function (v) { return '<td class="n">' + bs(v) + '</td>'; }).join('') + '<td class="n">' + bs(r.otros[0] + r.otros[1] + r.otros[2]) + '</td></tr>' +
+      '</tbody><tfoot><tr><td>Total</td>' + r.totMes.map(function (v) { return '<td class="n">' + bs(v) + '</td>'; }).join('') + '<td class="n">' + bs(r.total3) + '</td></tr></tfoot></table>' +
+      '<div class="dn-barra-total fn-barra"><span>III. TOTAL REMUNERACIÓN PROMEDIO INDEMNIZABLE (A + B) ÷ ' + r.mesesPromedio + '</span><b>Bs ' + bs(r.promedio) + '</b></div>' +
+      '<table class="dn-t fn-t fn-ben"><thead><tr><th>Beneficio</th><th>Detalle</th><th class="n">Bs</th></tr></thead><tbody>' +
+      fila('C) Desahucio tres meses (en caso de retiro forzoso)', r.motivo === 'FORZOSO' ? 'Corresponde' : 'No corresponde', r.desahucio) +
+      fila('D) Indemnización por tiempo de trabajo', 'De ' + t.anios + ' años', r.indAnios) +
+      fila('', 'De ' + t.meses + ' meses', r.indMeses) + fila('', 'De ' + t.dias + ' días', r.indDias) +
+      fila('Aguinaldo de Navidad', r.aguinaldoPagado ? 'Ya pagado en la gestión' : 'De ' + r.agMeses + ' meses y ' + r.agDias + ' días', r.aguinaldo) +
+      (r.vacAnt ? fila('Vacación (gestiones anteriores)', 'De ' + String(r.vacAnt).replace('.', ',') + ' días', r.vacAntMonto) : '') +
+      fila('Vacación', 'De ' + String(r.vacProp).replace('.', ',') + ' días (duodécimas)', r.vacPropMonto) +
+      fila('Prima legal (si corresponde)', f.primaDetalle ? e(f.primaDetalle) : '', r.prima) +
+      (r.otrosPagos.length ? r.otrosPagos.map(function (o, i) { return fila(i ? '' : 'Otros', e(o.concepto), o.monto); }).join('') : fila('Otros', '', 0)) +
+      '</tbody><tfoot><tr><td colspan="2">IV. TOTAL BENEFICIOS SOCIALES (C + D)</td><td class="n">' + bs(r.totalBeneficios) + '</td></tr></tfoot></table>' +
+      '<table class="dn-t fn-t fn-ben dn-sec"><thead><tr><th colspan="2">E) Deducciones</th><th class="n">Bs</th></tr></thead><tbody>' +
+      (r.deducciones.length ? r.deducciones.map(function (d) { return '<tr><td colspan="2">' + e(d.concepto) + '</td><td class="n">' + bs(d.monto) + '</td></tr>'; }).join('') : '<tr><td colspan="2" class="dn-gris">Sin deducciones</td><td class="n">0,00</td></tr>') +
+      '</tbody><tfoot><tr><td colspan="2">Total deducciones</td><td class="n">' + bs(r.totalDeducciones) + '</td></tr></tfoot></table>' +
+      '<div class="dn-barra-total fn-barra fn-liq"><span>V. IMPORTE LÍQUIDO A PAGAR (C + D − E)</span><b>Bs ' + bs(r.liquido) + '</b></div>' +
+      '<div class="fn-pago"><span><b>Forma de pago:</b> Efectivo (' + (f.formaPago === 'EFECTIVO' ? ' X ' : '&nbsp;&nbsp;&nbsp;') + ') &nbsp; Cheque (' + (f.formaPago === 'CHEQUE' ? ' X ' : '&nbsp;&nbsp;&nbsp;') + ') &nbsp; Transferencia (' + (f.formaPago === 'TRANSFERENCIA' ? ' X ' : '&nbsp;&nbsp;&nbsp;') + ')' +
+      (f.pagoNro ? ' &nbsp; N° ' + e(f.pagoNro) : '') + (f.pagoBanco ? ' &nbsp; Banco: ' + e(f.pagoBanco) : '') + '</span>' +
+      '<span><b>Importe de la suma cancelada:</b> ' + Calc.numeroALetras(r.liquido) + '</span></div>' +
+      '<p class="fn-decl">Yo, <b>' + nombre + '</b>, mayor de edad, con C.I. N° ' + ci + ', declaro que en la fecha recibo a mi entera satisfacción el importe de <b>Bs ' + bs(r.liquido) +
+      '</b> por concepto de la liquidación de mis beneficios sociales, de conformidad con la Ley General del Trabajo, su Decreto Reglamentario y disposiciones conexas.</p>' +
+      '<p class="fn-lugar">' + e(f.lugar || 'Santa Cruz de la Sierra') + ', ' + fechaCert(f.fechaDoc || U.hoyIso()) + '.</p>' +
+      '<div class="dn-firmas fn-firmas">' + firma(U.nombreCompleto(k), 'C.I.: ' + (k.ci || ''), 'Interesado(a)') + firmaRepresentante(empresa) + '</div>' +
+      '<div class="dn-firmas fn-firmas fn-mt">' + firma('', '', 'Vo. Bo. Ministerio de Trabajo') + firma('', '', 'Sello') + '</div>';
+    var hojas = hoja(h, {}).replace('hoja doc-n', 'hoja doc-n fn-hoja');
+    if (opc.conCalculo !== false) hojas += hoja(encabezado(empresa, 'Finiquito', U.fecha(f.fechaDoc || U.hoyIso())) + titulo('Cómo se calculó el finiquito', nombre.replace(/&amp;/g, '&') + ' · ' + (Doc.MOTIVOS[r.motivo] || '')) + Doc.finiquitoCalculo(empresa, k, f, r), {});
+    return hojas;
+  };
+  /* Hoja 2: explicación de cada cifra, en palabras simples */
+  Doc.finiquitoCalculo = function (empresa, k, f, r) {
+    var t = r.tiempo, p = bs(r.promedio);
+    var l = function (a, b, c) { return '<tr><td>' + a + '</td><td class="fn-det">' + b + '</td><td class="n">' + bs(c) + '</td></tr>'; };
+    var lim = Calc.aFecha(r.fechaLimite);
+    return '<table class="dn-t fn-t fn-ben"><thead><tr><th>Concepto</th><th>Cómo se calcula</th><th class="n">Bs</th></tr></thead><tbody>' +
+      l('Promedio indemnizable', 'Total ganado de los últimos ' + r.mesesPromedio + ' meses (' + bs(r.total3) + ') ÷ ' + r.mesesPromedio, r.promedio) +
+      l('Desahucio', r.motivo === 'FORZOSO' ? '3 sueldos promedio (' + p + ' × 3), porque el retiro es forzoso' : 'Solo en retiro forzoso sin causa justificada', r.desahucio) +
+      l('Indemnización', !r.cumple90 ? 'No corresponde: trabajó menos de 90 días' : r.motivo === 'ART16' ? 'No corresponde: despido por causa del Art. 16 de la LGT' :
+        p + ' × ' + t.anios + ' años + ' + p + ' ÷ 12 × ' + t.meses + ' meses + ' + p + ' ÷ 360 × ' + t.dias + ' días', r.indemnizacion) +
+      l('Aguinaldo', r.aguinaldoPagado ? 'Ya se pagó el aguinaldo de esta gestión' : !r.cumple90 ? 'No corresponde: menos de 90 días' : p + ' ÷ 12 × ' + r.agMeses + ' meses + ' + p + ' ÷ 360 × ' + r.agDias + ' días (del 1 de enero o del ingreso hasta el retiro)', r.aguinaldo) +
+      l('Vacación', r.diasAnualVac + ' días por año (según antigüedad) ÷ 360 × días de la gestión = ' + String(r.vacProp).replace('.', ',') + ' días' + (r.vacAnt ? ' + ' + String(r.vacAnt).replace('.', ',') + ' días pendientes' : '') + '; cada día = ' + p + ' ÷ 30', r.vacaciones) +
+      (r.prima ? l('Prima', 'Monto escrito a mano', r.prima) : '') +
+      r.otrosPagos.map(function (o) { return l(e(o.concepto), o.aportes ? 'Lleva aportes a la Gestora' : 'Sin aportes', o.monto); }).join('') +
+      r.deducciones.map(function (d) { return l('Descuento: ' + e(d.concepto), d.auto ? 'Sobre los pagos que llevan aportes' : 'Monto escrito a mano', -d.monto); }).join('') +
+      '</tbody><tfoot><tr><td colspan="2">Líquido a pagar</td><td class="n">' + bs(r.liquido) + '</td></tr></tfoot></table>' +
+      '<div class="alerta-doc"><b>Plazo de pago:</b> 15 días calendario desde el retiro' + (lim ? ' (hasta el <b>' + U.fecha(r.fechaLimite) + '</b>)' : '') +
+      '. Si se paga después, la ley (D.S. 28699, art. 9) obliga a pagar el monto actualizado más una multa del 30 % a favor del trabajador. ' +
+      'El finiquito debe llevar el visto bueno del Ministerio de Trabajo.</div>';
+  };
+
   /* ---------- Asiento contable de la planilla ---------- */
   Doc.asientoLineas = function (calc) {
     var t = calc.totales;

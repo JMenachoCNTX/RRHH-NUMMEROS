@@ -11,6 +11,7 @@
     { id: 'personal', titulo: 'Personal', icono: 'personal' },
     { id: 'certificados', titulo: 'Certificados y boletas', icono: 'certificado' },
     { id: 'aguinaldos', titulo: 'Aguinaldos', icono: 'aguinaldo' },
+    { id: 'finiquitos', titulo: 'Finiquitos', icono: 'finiquito' },
     { grupo: 'Ajustes' },
     { id: 'empresas', titulo: 'Empresas', icono: 'empresa' },
     { id: 'configuracion', titulo: 'Configuración', icono: 'config' }

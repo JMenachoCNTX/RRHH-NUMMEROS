@@ -21,6 +21,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - `js/datos.js` — almacenamiento, empresas, personal, planillas, respaldos.
 - `js/vistas.js` — todas las pantallas. `js/app.js` — navegación (rutas `#/...`).
 - `js/documentos.js` — documentos para imprimir/PDF. `js/exportar.js` — archivos Excel/TXT.
+- `js/tramites.js` — trámites del personal (Finiquitos, versión 41); usa los ayudantes `V._h` de `vistas.js`.
 - `js/importar.js` (importar Excel), `js/visor.js` (botón «Ver»), `js/util.js`.
 - `vendor/xlsx-js-style.min.js` — librería Excel. `css/estilos.css`. `manifest.webmanifest` (app instalable).
 - `assets/` — logos NUMMEROS/CONTAX, fotos de campaña (`assets/fotos/`), fuentes e íconos.
@@ -53,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 40, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 41, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -190,3 +191,15 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   Selector de grupo (`agGrupoCalc`): filtra tabla, pie y TODOS los archivos, con `X.grupoActivo` (nombre « - Yango» y barra «| Grupo Yango»).
   Si la colección no se puede leer (reglas viejas), `nube.js` sigue sin ella.
 - `.contenido` sin ancho máximo (usa toda la pantalla) desde la versión 22. Verificado con el finiquito real (3.780 × 8/12 = 2.520).
+
+## Finiquitos (versión 41)
+- Pantalla «Finiquitos» (`V.finiquitos` en `js/tramites.js`, ruta `#/finiquitos/{idTrabajador}`). Formato tomado del Excel de CONTAX
+  (formulario del Ministerio de Trabajo: I datos, II promedio 3 últimos meses, III promedio, C desahucio, D indemnización, aguinaldo,
+  vacación, prima, otros, IV total, E deducciones, V líquido). Verificado con el ejemplo real (4 meses 28 días, Bs 2.233,34 sin aguinaldo).
+- Cálculo puro `Calc.finiquito` + `Calc.tiempoServicio` (meses de 30 días, cuenta ingreso y retiro) en `calculos.js`. Casillas vacías = automático
+  (se ve «Auto: …» en gris). Promedio = total de los 3 meses ÷ meses con datos. Desahucio = 3 promedios solo en FORZOSO. Indemnización desde 90 días
+  (no en ART16). Aguinaldo del 1/1 (o ingreso) al retiro, salvo «ya pagado». Vacación = días por año (15/20/30) ÷ 360 × (meses·30 + días) + pendientes.
+  Días del último mes sin planilla = sueldo básico ÷ 30 × días, con aporte Gestora (afpLaboral) como deducción automática.
+- Se guarda en el trabajador: `empleado.finiquito = { datos, guardadoEn, guardadoPor, liquido }` (sin colección nueva ni cambio de reglas).
+  Al guardar ofrece marcarlo RETIRADO con esa fecha (motivo → `motivoRetiro`). PDF `Doc.finiquito` (hoja 2 opcional `Doc.finiquitoCalculo`),
+  Excel `X.finiquito` con fórmulas. Plazo: 15 días calendario; después actualizado + 30 % de multa (D.S. 28699 art. 9).

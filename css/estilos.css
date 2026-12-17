@@ -684,7 +684,7 @@ body.sin-sesion .app { visibility: hidden; }
 
 /* Versión 31 · Usuarios del Panel con «Solo lectura» (auditoría): se ocultan los botones que cambian datos.
    Aunque alguien cambie algo en pantalla, no se guarda (js/nube.js) y las reglas de Firestore lo rechazan. */
-body.solo-lectura :is(#nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
+body.solo-lectura :is(#finGuardar, #finBorrar, #nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
   #bkImp, #subirLocal, #borrarTodo, #agrAcceso, #certEnv, #bolEnv, #pagoEfe, #archCli, #agCerrar, #agReabrir) { display: none !important; }
 .aviso-lectura { background: #8EB69B; color: #051F20; font-size: 13px; padding: 7px 14px; border-radius: 8px; margin: 0 0 12px; }
 
@@ -793,3 +793,29 @@ input, select, textarea { transition: border-color .2s, box-shadow .2s, backgrou
 .tabla tr.fila-retirada td.nombre { color: #B83C36; }
 :root[data-tema="oscuro"] .tabla tr.fila-retirada td, :root[data-tema="oscuro"] .tabla tr.fila-retirada td.nombre { color: #F08A80; }
 @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .tabla tr.fila-retirada td, :root:not([data-tema="claro"]) .tabla tr.fila-retirada td.nombre { color: #F08A80; } }
+
+/* ---------- Finiquito (versión 41) ---------- */
+.fn-sec { font: 400 8pt Questrial, "Century Gothic", sans-serif; color: var(--dn-osc); text-transform: uppercase; letter-spacing: .03em; margin: 6pt 0 3pt; padding-bottom: 2pt; border-bottom: 1pt solid var(--dn-linea); }
+.fn-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14pt; }
+.fn-d { display: flex; gap: 6pt; font-size: 7.2pt; padding: 1pt 0; border-bottom: .5pt dotted var(--dn-sep); }
+.fn-d span { color: var(--dn-gris); min-width: 92pt; }
+.fn-d b { font-weight: 600; color: var(--dn-osc); }
+.fn-ancho { grid-column: 1 / -1; }
+.fn-t { margin-top: 4pt; }
+.fn-t th, .fn-t th.n { font-size: 6.6pt; padding: 2.4pt 6pt; }
+.fn-t td { font-size: 7.1pt; padding: 1.4pt 6pt; }
+.fn-t td.n, .fn-t tfoot td, .fn-t tfoot td.n { font-size: 7.3pt; padding: 1.8pt 6pt; }
+.fn-t .fn-det { color: var(--dn-gris); }
+.fn-ben { margin-top: 4pt; }
+.fn-barra { padding: 2.5pt 7pt; margin-top: 3pt; font-size: 7.4pt; }
+.fn-barra b { font-size: 9pt; }
+.fn-liq { margin-top: 4pt; }
+.doc-n.fn-hoja .dn-pie { padding-top: 6pt; }
+.fn-pago { display: flex; flex-direction: column; gap: 1pt; font-size: 7pt; margin-top: 4pt; }
+.fn-decl { font-size: 7.2pt; line-height: 1.35; margin-top: 4pt; text-align: justify; }
+.fn-lugar { font-size: 7.2pt; margin-top: 2pt; text-align: right; }
+.doc-n .fn-firmas { margin-top: 22pt; gap: 50pt; }
+.doc-n .fn-firmas.fn-mt { margin-top: 18pt; }
+.doc-n .fn-titulo { margin: 6pt 0 4pt; }
+.fn-firmas .dn-firma { width: 170pt; padding-top: 5pt; }
+.alerta-doc { margin-top: 12pt; padding: 7pt 9pt; border: 1pt solid var(--dn-linea); border-left: 3pt solid var(--dn-osc); font-size: 7.6pt; line-height: 1.45; }
