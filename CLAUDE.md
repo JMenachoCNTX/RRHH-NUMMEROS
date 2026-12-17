@@ -54,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 43, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 44, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -224,3 +224,16 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   - **Retroactivo**: % × (salario ganado + horas extra opcional) de cada planilla del rango; descuenta solo Gestora laboral. PDF/Excel.
     Botón «Subir el sueldo básico en Personal» (confirma con tabla antes/después; no toca planillas cerradas).
 - `Doc.tablaSimple(empresa, tituloCorto, titulo, sub, cab, filas, total, opc)`: tabla genérica con firma de la representante.
+
+## Versión 44: finiquito formato Ministerio y contrato de trabajo
+- **Finiquito formato Ministerio** (`Doc.finiquitoMinisterio` en `documentos.js`, clase `.hoja.fm`): copia del formulario oficial del Excel de CONTAX
+  (Times New Roman, casillas con borde, «FINIQUITO» al centro, escudo del Estado a la izquierda y logo del Ministerio de Trabajo a la derecha,
+  en `assets/ministerio/`, sacados del Excel). Firmas: Interesado · Gerente General · Vo. Bo. Ministro de Trabajo · Sello. Entra en 1 hoja.
+  En la pantalla: selector «Formato NUMMEROS / Formato Ministerio» para la vista previa (`fmtFin`), botones «PDF NUMMEROS» y «PDF formato Ministerio».
+  Jhonny pidió conservar los dos. El PDF que mandó de ejemplo no estaba en la Mac: si lo envía, comparar y ajustar.
+- **La lista de Finiquitos solo muestra personal ACTIVO** (el finiquito se calcula y paga antes de marcarlo retirado); un retirado solo aparece si se abre desde «Finiquitos guardados».
+- **Contrato de trabajo** (tipo `contrato` en `TIPOS` de `tramites.js`, primero de la lista; menú renombrado «Contratos y cartas»): modelo general redactado por Claude
+  (indefinido con período de prueba de 3 meses, o plazo fijo con fecha de conclusión; partes, objeto/funciones, plazo, remuneración en letras y cuenta,
+  jornada 8 h / 48 h, obligaciones, confidencialidad, conclusión Art. 16, normas, conformidad). **Pendiente: reemplazar por el formato real de MTG**
+  cuando Jhonny lo envíe (solo cambiar `armar` del tipo `contrato`; no subir el contrato real al repo). Varias hojas: `.contrato-m` (display block) corre
+  de hoja en hoja al imprimir (probado con Chrome).

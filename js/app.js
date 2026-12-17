@@ -12,7 +12,7 @@
     { id: 'certificados', titulo: 'Certificados y boletas', icono: 'certificado' },
     { id: 'aguinaldos', titulo: 'Aguinaldos', icono: 'aguinaldo' },
     { id: 'finiquitos', titulo: 'Finiquitos', icono: 'finiquito' },
-    { id: 'cartas', titulo: 'Cartas y documentos', icono: 'mensaje' },
+    { id: 'cartas', titulo: 'Contratos y cartas', icono: 'mensaje' },
     { id: 'control', titulo: 'Vacaciones y más', icono: 'libro' },
     { grupo: 'Ajustes' },
     { id: 'empresas', titulo: 'Empresas', icono: 'empresa' },

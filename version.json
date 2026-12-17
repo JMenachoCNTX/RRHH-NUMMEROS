@@ -1,8 +1,8 @@
 {
-  "version": "43",
+  "version": "44",
   "fecha": "17/12/2026",
   "novedades": [
-    "Nueva pantalla «Vacaciones y más»: saldo de vacaciones de cada persona, anticipos en cuotas con su saldo, prima anual (tope 25 % de la utilidad) y retroactivo por incremento salarial.",
-    "La prima y el retroactivo salen en planilla con firmas (PDF) y Excel; el retroactivo puede subir el sueldo básico de todos en Personal."
+    "Finiquitos: nuevo botón «PDF formato Ministerio» con el formulario oficial (escudo y logo del Ministerio de Trabajo); el formato NUMMEROS sigue igual. La lista muestra solo al personal activo.",
+    "Nuevo «Contrato de trabajo» (indefinido o a plazo fijo) en «Contratos y cartas», armado con los datos del trabajador y editable antes de imprimir."
   ]
 }

@@ -346,7 +346,8 @@
     var firmas = (c.firmas || []).map(function (f) {
       return '<div class="ca-firma"><span class="cm-linea"></span>' + (f.nombre ? '<b>' + e(U.mayus(f.nombre)) + '</b>' : '<b>&nbsp;</b>') + (f.l1 ? '<span>' + e(f.l1) + '</span>' : '') + (f.l2 ? '<span>' + e(f.l2) + '</span>' : '') + '</div>';
     }).join('');
-    return '<div class="hoja doc-n cert-m carta-m">' + marca + encabezado(empresa, c.titulo, c.fechaCorta || '') +
+    if (c.sinLugar) cab = cab.replace(/<p class="ca-lugar">.*?<\/p>/, '');
+    return '<div class="hoja doc-n cert-m carta-m' + (c.contrato ? ' contrato-m' : '') + '">' + marca + encabezado(empresa, c.titulo, c.fechaCorta || '') +
       '<div class="cm-texto ca-texto">' + cab + parrafos(c.texto) + '</div>' +
       '<div class="ca-firmas' + ((c.firmas || []).length > 1 ? ' dos' : '') + '">' + firmas + '</div>' +
       (c.copia ? '<p class="ca-copia">' + e(c.copia) + '</p>' : '') +
@@ -367,6 +368,65 @@
       (opc.nota ? '<p class="dn-glosa">' + opc.nota + '</p>' : '') +
       '<div class="dn-firmas">' + firmaRepresentante(empresa) + (opc.elaborado ? firmaElaborado(empresa) : '') + '</div>';
     return hoja(html, { horizontal: !!opc.horizontal });
+  };
+
+  /* Finiquito en el FORMATO OFICIAL del Ministerio de Trabajo (versión 44): blanco y negro, Times New Roman,
+     casillas con borde, escudo del Estado a la izquierda y logo del Ministerio a la derecha (tomados del Excel de CONTAX). */
+  Doc.finiquitoMinisterio = function (empresa, k, f, r) {
+    var t = r.tiempo, ci = e(k.ci) + (k.complemento ? '-' + e(k.complemento) : '') + (k.expedido ? ' ' + e(k.expedido) : '');
+    var v = function (x) { return '<b>' + (x === '' || x === null || x === undefined ? '&nbsp;' : x) + '</b>'; };
+    var c = function (et, val, fl) { return '<div class="fm-c" style="flex:' + (fl || 1) + '"><span>' + et + '</span>' + v(val) + '</div>'; };
+    var fila = function (html) { return '<div class="fm-f">' + html + '</div>'; };
+    var m = function (n) { return '<span class="fm-bs">Bs.</span><span class="fm-m">' + (n === null || n === undefined ? '' : bs(n)) + '</span>'; };
+    var lin = function (et, det, monto, sub) { return '<tr><td class="fm-et">' + et + '</td><td class="fm-det">' + (det || '') + '</td><td class="fm-sub">' + (sub === undefined ? '' : m(sub)) + '</td><td class="fm-tot">' + (monto === undefined ? '' : m(monto)) + '</td></tr>'; };
+    var meses = f.mesesNombres || ['', '', ''];
+    var mesNom = function (s) { return e(U.mayus(String(s).replace(/\s+\d{4}$/, ''))); };
+    var fd = Calc.aFecha(f.fechaDoc || U.hoyIso());
+    var otrosB = r.otros.some(function (x) { return x > 0; });
+    var deds = r.deducciones.slice(0, 6); while (deds.length < 3) deds.push(null);
+    var h = '<div class="hoja fm">' +
+      '<div class="fm-cab"><img src="assets/ministerio/escudo-bolivia.png" alt="Estado Plurinacional de Bolivia"><h1>FINIQUITO</h1><img src="assets/ministerio/ministerio-trabajo.png" alt="Ministerio de Trabajo, Empleo y Previsión Social"></div>' +
+      '<h2 class="fm-sec">I.- DATOS GENERALES</h2><div class="fm-caja">' +
+      fila(c('RAZÓN SOCIAL O NOMBRE DE LA EMPRESA', e(U.mayus(empresa.razonSocial)), 1)) +
+      fila(c('RAMA DE ACTIVIDAD ECONÓMICA', e(U.mayus(f.rama || '')), 1) + c('DOMICILIO', e(U.mayus(empresa.direccion || '')), 1.2)) +
+      fila(c('NOMBRE DEL TRABAJADOR', e(U.mayus(U.nombreCompleto(k))), 1)) +
+      fila(c('ESTADO CIVIL', e(U.mayus(f.estadoCivil || '')), 1) + c('EDAD', edad(k.fechaNac, f.fechaRetiro), .5) + c('DOMICILIO', e(U.mayus(f.domicilio || '')), 1.6)) +
+      fila(c('PROFESIÓN U OCUPACIÓN', e(U.mayus(k.cargo || '')), 1)) +
+      fila(c('CI', ci, .8) + c('FECHA DE INGRESO', U.fecha(f.fechaIngreso), 1) + c('FECHA DE RETIRO', U.fecha(f.fechaRetiro), 1)) +
+      fila(c('MOTIVO DEL RETIRO', e(U.mayus(Doc.MOTIVOS[r.motivo] || r.motivo)), 1.2) + c('REMUNERACIÓN MENSUAL Bs', bs(f.remuneracion || k.sueldoBasico), 1)) +
+      fila(c('TIEMPO DE SERVICIO', '', .9) + c('AÑOS', t.anios, .5) + c('MESES', t.meses, .5) + c('DÍAS', t.dias, .5)) + '</div>' +
+      '<h2 class="fm-sec">II.- LIQUIDACIÓN DE LA REMUNERACIÓN PROMEDIO INDEMNIZABLE EN BASE A LOS 3 ÚLTIMOS MESES</h2>' +
+      '<table class="fm-t fm-meses"><tr><th>A) MESES</th>' + meses.map(function (x) { return '<th>' + mesNom(x) + '</th>'; }).join('') + '<th>TOTALES</th></tr>' +
+      '<tr><td>REMUNERACIÓN MENSUAL</td>' + r.sueldos.map(function (x) { return '<td>' + m(x) + '</td>'; }).join('') + '<td>' + m(r.sueldos[0] + r.sueldos[1] + r.sueldos[2]) + '</td></tr>' +
+      '<tr><td>B) OTROS CONCEPTOS PERCIBIDOS EN EL MES</td><td colspan="4"></td></tr>' +
+      '<tr><td class="fm-sang">' + e(U.mayus(f.otrosConcepto || '')) + '</td>' + r.otros.map(function (x) { return '<td>' + m(otrosB ? x : null) + '</td>'; }).join('') + '<td>' + m(otrosB ? r.otros[0] + r.otros[1] + r.otros[2] : null) + '</td></tr>' +
+      '<tr><td></td><td>' + m() + '</td><td>' + m() + '</td><td>' + m() + '</td><td>' + m() + '</td></tr>' +
+      '<tr class="fm-neg"><td>TOTAL</td>' + r.totMes.map(function (x) { return '<td>' + m(x) + '</td>'; }).join('') + '<td>' + m(r.total3) + '</td></tr></table>' +
+      '<table class="fm-t fm-ben">' +
+      '<tr class="fm-neg"><td colspan="3">III.- TOTAL REMUNERACIÓN PROMEDIO INDEMNIZABLE (A + B) DIVIDIDO ENTRE ' + r.mesesPromedio + ':</td><td class="fm-tot">' + m(r.promedio) + '</td></tr>' +
+      lin('C) DESAHUCIO TRES MESES (EN CASO DE RETIRO FORZOSO)', r.motivo === 'FORZOSO' ? 'CORRESPONDE' : 'NO CORRESPONDE', r.desahucio) +
+      lin('D) INDEMNIZACIÓN POR TIEMPO DE TRABAJO:', 'DE &nbsp;<b>' + t.anios + '</b>&nbsp; AÑOS', undefined, r.indAnios) +
+      lin('', 'DE &nbsp;<b>' + t.meses + '</b>&nbsp; MESES', undefined, r.indMeses) +
+      lin('', 'DE &nbsp;<b>' + t.dias + '</b>&nbsp; DÍAS', r.indemnizacion, r.indDias) +
+      lin('AGUINALDO DE NAVIDAD', r.aguinaldoPagado ? 'PAGADO EN LA GESTIÓN' : 'DE &nbsp;<b>' + r.agMeses + '</b>&nbsp; MESES Y &nbsp;<b>' + r.agDias + '</b>&nbsp; DÍAS', r.aguinaldo) +
+      lin('VACACIÓN', 'DE &nbsp;<b>' + String(r.vacProp).replace('.', ',') + '</b>&nbsp; DÍAS', r.vacPropMonto) +
+      lin('PRIMA LEGAL (SI CORRESPONDE)', e(U.mayus(f.primaDetalle || '')), r.prima) +
+      (r.otrosPagos.length ? r.otrosPagos.map(function (o, i) { return lin(i ? '' : 'OTROS', e(U.mayus(o.concepto)), o.monto); }).join('') : lin('OTROS', '', 0)) +
+      lin('GESTIÓN', r.vacAnt ? 'DE &nbsp;<b>' + String(r.vacAnt).replace('.', ',') + '</b>&nbsp; DÍAS (VACACIÓN PENDIENTE)' : 'DE &nbsp;&nbsp;&nbsp;&nbsp; DÍAS', r.vacAntMonto) +
+      '<tr class="fm-neg"><td colspan="3">IV.- TOTAL BENEFICIOS SOCIALES: C + D</td><td class="fm-tot">' + m(r.totalBeneficios) + '</td></tr>' +
+      '<tr><td colspan="4" class="fm-et">E) DEDUCCIONES:</td></tr>' +
+      deds.map(function (d) { return '<tr><td></td><td class="fm-det">' + (d ? e(U.mayus(d.concepto)) : '') + '</td><td class="fm-sub">' + m(d ? d.monto : null) + '</td><td></td></tr>'; }).join('') +
+      '<tr><td></td><td class="fm-det" style="text-align:right">TOTAL</td><td></td><td class="fm-tot">' + m(r.totalDeducciones) + '</td></tr>' +
+      '<tr class="fm-neg"><td colspan="3">V.- IMPORTE LÍQUIDO A PAGAR C + D − E =</td><td class="fm-tot">' + m(r.liquido) + '</td></tr></table>' +
+      '<div class="fm-pago">FORMA DE PAGO: &nbsp; EFECTIVO ( ' + (f.formaPago === 'EFECTIVO' ? '<b>X</b>' : '&nbsp;&nbsp;') + ' ) &nbsp;&nbsp; CHEQUE ( ' + (f.formaPago === 'CHEQUE' ? '<b>X</b>' : '&nbsp;&nbsp;') + ' ) &nbsp; ' +
+      (f.formaPago === 'TRANSFERENCIA' ? 'TRANSFERENCIA ( <b>X</b> ) &nbsp; ' : '') + 'Nº <u>&nbsp;' + e(f.pagoNro || '') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; C/BANCO <u>&nbsp;' + e(U.mayus(f.pagoBanco || '')) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></div>' +
+      '<div class="fm-pago">IMPORTE DE LA SUMA CANCELADA: <b><i>' + Calc.numeroALetras(r.liquido) + '</i></b></div>' +
+      '<p class="fm-decl">YO <b>' + e(U.mayus(U.nombreCompleto(k))) + '</b> MAYOR DE EDAD, CON C.I. Nº <b>' + ci + '</b> DECLARO QUE EN LA FECHA RECIBO A MI ENTERA SATISFACCIÓN, EL IMPORTE DE <b>Bs ' + bs(r.liquido) +
+      '</b> POR CONCEPTO DE LA LIQUIDACIÓN DE MIS BENEFICIOS SOCIALES, DE CONFORMIDAD CON LA LEY GENERAL DEL TRABAJO, SU DECRETO REGLAMENTARIO Y DISPOSICIONES CONEXAS.</p>' +
+      '<p class="fm-lugar">LUGAR Y FECHA: <u>&nbsp;' + e(U.mayus(f.lugar || 'Santa Cruz de la Sierra')) + '&nbsp;</u>, <u>&nbsp;' + (fd ? fd.getDate() : '') + '&nbsp;</u> DE <u>&nbsp;' + (fd ? U.mayus(Calc.MESES[fd.getMonth()]) : '') + '&nbsp;</u> DE <u>&nbsp;' + (fd ? fd.getFullYear() : '') + '&nbsp;</u></p>' +
+      '<div class="fm-firmas"><div><span></span>INTERESADO</div><div><span></span>GERENTE GENERAL</div></div>' +
+      '<div class="fm-firmas"><div><span></span>Vo. Bo. MINISTRO DE TRABAJO</div><div><span></span>SELLO</div></div></div>';
+    return h;
   };
 
   /* ---------- Asiento contable de la planilla ---------- */

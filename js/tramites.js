@@ -77,6 +77,7 @@
       (extra.ayuda ? '<span class="ayuda">' + e(extra.ayuda) + '</span>' : '') + '</label>';
   }
 
+  var fmtFin = 'nm';
   V.finiquitos = function (cont, idEmp) {
     var emp = D.empresaActiva(); if (!emp) { cont.innerHTML = H.sinEmpresa(); return; }
     var todos = D.empleados().slice().sort(function (a, b) {
@@ -95,15 +96,21 @@
             '</td><td class="num">' + bs(c.r.liquido) + '</td><td><a class="btn btn-sm" href="#/finiquitos/' + x.id + '">' + ic('editar') + 'Abrir</a></td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
-    var opc = [['', '— Elegir —']].concat(todos.map(function (x) { return [x.id, U.nombreCompleto(x) + ((x.estado || 'ACTIVO') === 'RETIRADO' ? ' (retirado)' : '') + (x.finiquito ? ' ✓ finiquito' : '')]; }));
+    /* Solo personal ACTIVO: el finiquito se calcula y paga antes de marcarlo como retirado (versión 44).
+       Un retirado solo aparece si es el que está abierto (desde «Finiquitos guardados»). */
+    var elegibles = todos.filter(function (x) { return (x.estado || 'ACTIVO') !== 'RETIRADO' || (k && x.id === k.id); });
+    var opc = [['', '— Elegir —']].concat(elegibles.map(function (x) { return [x.id, U.nombreCompleto(x) + ((x.estado || 'ACTIVO') === 'RETIRADO' ? ' (retirado)' : '') + (x.finiquito ? ' ✓ finiquito' : '')]; }));
     h += '<div class="rejilla r2" style="align-items:start;margin-top:18px"><div class="tarjeta"><form class="form" id="fFin" autocomplete="off">' +
       campo('Trabajador', 'emp', k ? k.id : '', 'select', { ancho: true, opciones: opc }) + '<div class="ancho" id="finCampos"></div></form>' +
-      '<div class="acciones" style="margin-top:14px" id="finAcc"></div></div><div><div id="finAviso"></div><div class="vista-previa" id="finPrev"></div></div></div>';
+      '<div class="acciones" style="margin-top:14px" id="finAcc"></div></div><div><div id="finAviso"></div>' +
+      '<div class="pestanas fm-sel" id="finFmt"><button type="button" data-fmt="nm" aria-selected="' + (fmtFin === 'nm') + '">Formato NUMMEROS</button><button type="button" data-fmt="min" aria-selected="' + (fmtFin === 'min') + '">Formato Ministerio de Trabajo</button></div>' +
+      '<div class="vista-previa" id="finPrev"></div></div></div>';
     cont.innerHTML = h;
     var fF = U.$('#fFin', cont);
     U.$('select[name=emp]', fF).onchange = function (ev) { location.hash = '#/finiquitos/' + ev.target.value; };
     if (!k) {
       U.$('#finPrev', cont).innerHTML = '<p class="suave" style="padding:20px;text-align:center">Elige a la persona que se retira para calcular su finiquito.</p>';
+      U.$('#finFmt', cont).hidden = true;
       return;
     }
     var d = datosIniciales(k);
@@ -149,7 +156,7 @@
     };
     var previa = function () {
       var c = calcular(k, d);
-      U.$('#finPrev', cont).innerHTML = Doc.finiquito(emp, k, c.f, c.r, { conCalculo: d.conCalculo !== '0' });
+      U.$('#finPrev', cont).innerHTML = fmtFin === 'min' ? Doc.finiquitoMinisterio(emp, k, c.f, c.r) : Doc.finiquito(emp, k, c.f, c.r, { conCalculo: d.conCalculo !== '0' });
       H.ajustarPrevia(U.$('#finPrev', cont));
       var avisos = [];
       if (!c.r.cumple90) avisos.push('Trabajó menos de 90 días: no le corresponde indemnización ni aguinaldo.');
@@ -163,16 +170,19 @@
     };
     var acciones = function () {
       U.$('#finAcc', cont).innerHTML = '<button class="btn btn-primario" id="finGuardar">' + ic('candado') + 'Guardar finiquito</button>' +
-        '<button class="btn" id="finPdf">' + ic('imprimir') + 'Imprimir / PDF</button><button class="btn" id="finXls">' + ic('excel') + 'Excel</button>' +
+        '<button class="btn" id="finPdf">' + ic('imprimir') + 'PDF NUMMEROS</button><button class="btn" id="finPdfMin">' + ic('gobierno') + 'PDF formato Ministerio</button><button class="btn" id="finXls">' + ic('excel') + 'Excel</button>' +
         '<button class="btn" id="finVer">' + ic('ojo') + 'Ver en grande</button>' +
         (k.finiquito ? '<button class="btn btn-fantasma" id="finBorrar">' + ic('borrar') + 'Borrar</button>' : '');
       var nombre = function () { return 'Finiquito - ' + U.nombreCompleto(k); };
       var imprimir = function () { var c = previa(); Doc.imprimir(Doc.finiquito(emp, k, c.f, c.r, { conCalculo: d.conCalculo !== '0' }), false, nombre()); };
+      var imprimirMin = function () { var c = previa(); Doc.imprimir(Doc.finiquitoMinisterio(emp, k, c.f, c.r), false, nombre() + ' (formato Ministerio)'); };
       U.$('#finPdf', cont).onclick = imprimir;
+      U.$('#finPdfMin', cont).onclick = imprimirMin;
       U.$('#finXls', cont).onclick = function () { var c = previa(); X.finiquito(emp, k, c.f, c.r); };
       U.$('#finVer', cont).onclick = function () {
         var c = previa();
-        Visor.abrir({ titulo: nombre(), vistas: [{ nombre: 'Finiquito', html: Doc.finiquito(emp, k, c.f, c.r, { conCalculo: d.conCalculo !== '0' }) }], acciones: [{ texto: 'Imprimir / PDF', icono: 'imprimir', primario: true, fn: imprimir }] });
+        Visor.abrir({ titulo: nombre(), vistas: [{ nombre: 'Formato NUMMEROS', html: Doc.finiquito(emp, k, c.f, c.r, { conCalculo: d.conCalculo !== '0' }) }, { nombre: 'Formato Ministerio', html: Doc.finiquitoMinisterio(emp, k, c.f, c.r) }],
+          acciones: [{ texto: 'PDF NUMMEROS', icono: 'imprimir', primario: true, fn: imprimir }, { texto: 'PDF Ministerio', icono: 'gobierno', fn: imprimirMin }] });
       };
       U.$('#finGuardar', cont).onclick = function () {
         var c = previa();
@@ -199,6 +209,9 @@
       };
     };
     pintarCampos(); acciones(); previa();
+    U.$$('[data-fmt]', cont).forEach(function (b) {
+      b.onclick = function () { fmtFin = b.dataset.fmt; U.$$('[data-fmt]', cont).forEach(function (z) { z.setAttribute('aria-selected', String(z === b)); }); previa(); };
+    });
     var leer = function () { var x = leerForm(U.$('#finCampos', cont)); Object.assign(d, x); };
     fF.addEventListener('input', function (ev) { if (ev.target.name === 'emp') return; leer(); previa(); });
     fF.addEventListener('change', function (ev) {
@@ -239,6 +252,56 @@
 
   /* Cada tipo: nombre, ícono, quién firma, campos propios, valores iniciales y texto automático */
   var TIPOS = {
+    contrato: { nombre: 'Contrato de trabajo', icono: 'libro', ayuda: 'Modelo general de contrato individual de trabajo (indefinido o a plazo fijo). Cuando llegue el formato de MTG se cambia el texto. Revísalo con el abogado antes de firmar.',
+      ini: function (k) {
+        return { modalidad: 'INDEFINIDO', inicio: k.fechaIngreso || U.hoyIso(), fin: '', funciones: '', lugarTrabajo: '', horario: k.horario || '', poder: '',
+          estadoCivil: '', domicilio: '', nacionalidad: k.nacionalidad || 'boliviana', prueba: '1', ejemplares: 'tres' };
+      },
+      campos: function (d) {
+        return campo('Modalidad', 'modalidad', d.modalidad, 'select', { opciones: [['INDEFINIDO', 'Plazo indefinido'], ['FIJO', 'Plazo fijo']] }) +
+          campo('Fecha de inicio', 'inicio', d.inicio, 'date') + (d.modalidad === 'FIJO' ? campo('Fecha de conclusión', 'fin', d.fin, 'date', { ayuda: 'El plazo fijo no se puede renovar más de dos veces ni usarse para tareas propias y permanentes de la empresa (D.S. 16187).' }) : '') +
+          (d.modalidad === 'INDEFINIDO' ? campo('¿Período de prueba de 3 meses?', 'prueba', d.prueba, 'select', { opciones: [['1', 'Sí'], ['0', 'No']] }) : '') +
+          campo('Funciones del cargo', 'funciones', d.funciones, 'textarea', { ancho: true, ph: 'Ej. entregar pedidos a los clientes, cuidar la motocicleta y el equipo asignado, rendir cuentas del dinero cobrado…' }) +
+          campo('Lugar de trabajo', 'lugarTrabajo', d.lugarTrabajo, 'text', { ph: 'Ej. ciudad de Santa Cruz de la Sierra' }) + campo('Horario', 'horario', d.horario, 'text', { ph: 'Ej. lunes a sábado de 08:00 a 16:00' }) +
+          campo('Testimonio de poder de la representante', 'poder', d.poder, 'text', { ancho: true, ph: 'Ej. Testimonio N° 123/2024 de la Notaría N° 45 de Santa Cruz' }) +
+          campo('Nacionalidad del trabajador', 'nacionalidad', d.nacionalidad) +
+          campo('Estado civil', 'estadoCivil', d.estadoCivil, 'select', { opciones: ['', 'soltero(a)', 'casado(a)', 'divorciado(a)', 'viudo(a)'] }) +
+          campo('Domicilio del trabajador', 'domicilio', d.domicilio, 'text', { ancho: true }) +
+          campo('Ejemplares', 'ejemplares', d.ejemplares, 'select', { opciones: ['dos', 'tres', 'cuatro'] });
+      },
+      armar: function (emp, k, d) {
+        var fijo = d.modalidad === 'FIJO', ord = ['PRIMERA', 'SEGUNDA', 'TERCERA', 'CUARTA', 'QUINTA', 'SEXTA', 'SÉPTIMA', 'OCTAVA', 'NOVENA', 'DÉCIMA', 'DÉCIMA PRIMERA', 'DÉCIMA SEGUNDA', 'DÉCIMA TERCERA'], n = 0;
+        var cl = function (tit, txt) { return '**' + ord[n++] + ' (' + tit + ').-** ' + txt; };
+        var sueldo = Calc.num(k.sueldoBasico);
+        var partes = [
+          'Conste por el presente documento privado, que con el solo reconocimiento de firmas podrá ser elevado a instrumento público, un **contrato individual de trabajo a plazo ' + (fijo ? 'fijo' : 'indefinido') + '**, de acuerdo con las siguientes cláusulas:',
+          cl('DE LAS PARTES', 'Intervienen en la suscripción del presente contrato: **' + U.mayus(emp.razonSocial) + '**, con NIT ' + (emp.nit || '______') + ', con domicilio en ' + (emp.direccion || '______') +
+            ', legalmente representada por ' + (emp.representante ? '**' + U.mayus(emp.representante) + '**' : '______') + (emp.ciRepresentante ? ', con C.I. N° ' + emp.ciRepresentante : '') +
+            (d.poder ? ', en mérito al ' + d.poder : '') + ', que en adelante se denominará el **EMPLEADOR**; y por otra parte **' + U.mayus(U.nombreCompleto(k)) + '**, mayor de edad, hábil por derecho, de nacionalidad ' + (d.nacionalidad || '______') +
+            (d.estadoCivil ? ', ' + d.estadoCivil : '') + ', con C.I. N° ' + ciDe(k) + (d.domicilio ? ', con domicilio en ' + d.domicilio : '') + ', que en adelante se denominará el **TRABAJADOR**.'),
+          cl('DEL OBJETO', 'El EMPLEADOR contrata los servicios del TRABAJADOR para que desempeñe el cargo de **' + U.mayus(k.cargo || '______') + '**' +
+            (d.funciones ? ', con las siguientes funciones: ' + d.funciones.replace(/\s*\n\s*/g, '; ').replace(/[.;\s]+$/, '') + '.' : '.') + ' Además, cumplirá las tareas afines a su cargo que le asigne su inmediato superior.'),
+          cl('DEL PLAZO', fijo
+            ? 'El presente contrato es a **plazo fijo**, desde el **' + fl(d.inicio) + '** hasta el **' + fl(d.fin) + '**, fecha en la que concluirá sin necesidad de aviso previo. Si al vencimiento el TRABAJADOR continúa prestando servicios sin un nuevo contrato, la relación se considerará por tiempo indefinido. Este contrato no podrá renovarse más de dos veces.'
+            : 'El presente contrato es por **tiempo indefinido** y rige a partir del **' + fl(d.inicio) + '**.')]
+        if (!fijo && d.prueba !== '0') partes.push(cl('DEL PERÍODO DE PRUEBA', 'Los primeros tres (3) meses de trabajo se consideran período de prueba, durante el cual cualquiera de las partes podrá dar por concluida la relación laboral, conforme al artículo 13 de la Ley General del Trabajo.'))
+        partes = partes.concat([
+          cl('DE LA REMUNERACIÓN', 'El TRABAJADOR percibirá un haber básico mensual de **Bs ' + bs(sueldo) + ' (' + Calc.numeroALetras(sueldo).toLowerCase() + ')**, pagado en forma mensual' +
+            (k.banco && k.cuenta ? ' mediante depósito en su cuenta N° ' + k.cuenta + ' del ' + k.banco : ' mediante depósito en su cuenta bancaria') + '. A este monto se aplicarán los aportes y descuentos de ley (Gestora Pública, RC-IVA y otros que correspondan). El bono de antigüedad y las horas extra autorizadas se pagarán de acuerdo con la ley.'),
+          cl('DE LA JORNADA Y LUGAR DE TRABAJO', 'El TRABAJADOR cumplirá su trabajo ' + (d.lugarTrabajo ? 'en ' + d.lugarTrabajo : 'en el lugar que le indique el EMPLEADOR') + (d.horario ? ', en el horario de ' + d.horario : '') +
+            ', sin exceder las ocho (8) horas diarias ni las cuarenta y ocho (48) horas semanales, conforme al artículo 46 de la Ley General del Trabajo. Las horas extra solo se trabajarán con autorización previa del EMPLEADOR.'),
+          cl('DE LAS OBLIGACIONES DEL TRABAJADOR', 'El TRABAJADOR se obliga a: a) cumplir sus funciones con responsabilidad, diligencia y honestidad; b) respetar el horario de trabajo y el reglamento interno; c) cuidar los bienes, equipos y materiales que se le entreguen y devolverlos al concluir la relación laboral; d) cumplir las normas de seguridad; e) guardar reserva sobre la información de la empresa y de sus clientes.'),
+          cl('DE LAS OBLIGACIONES DEL EMPLEADOR', 'El EMPLEADOR se obliga a: a) pagar puntualmente la remuneración convenida; b) afiliar al TRABAJADOR a la Caja de Salud y a la Gestora Pública; c) otorgar los beneficios sociales de ley (aguinaldo, vacación, indemnización y otros); d) brindar las herramientas y condiciones necesarias para el trabajo.'),
+          cl('DE LA CONFIDENCIALIDAD', 'El TRABAJADOR no podrá divulgar, durante ni después de la relación laboral, la información reservada de la empresa, de sus clientes o proveedores a la que tenga acceso por su trabajo.'),
+          cl('DE LA CONCLUSIÓN DEL CONTRATO', 'El presente contrato concluirá por renuncia voluntaria, por mutuo acuerdo' + (fijo ? ', por vencimiento del plazo' : '') +
+            ', por retiro del TRABAJADOR o por las causales del artículo 16 de la Ley General del Trabajo y del artículo 9 de su Decreto Reglamentario. Los beneficios sociales se pagarán conforme a ley.'),
+          cl('DE LAS NORMAS APLICABLES', 'En todo lo que no esté previsto en el presente contrato, se aplicarán la Ley General del Trabajo, su Decreto Reglamentario y demás disposiciones laborales vigentes.'),
+          cl('DE LA CONFORMIDAD', 'Ambas partes declaran su plena conformidad con todas y cada una de las cláusulas del presente contrato, comprometiéndose a su fiel cumplimiento, y lo firman en ' + (d.ejemplares || 'tres') + ' ejemplares de un mismo tenor, en ' + (d.lugar || 'Santa Cruz de la Sierra') + ', ' + fl(d.fecha || U.hoyIso()) + '.')
+        ]);
+        return { titulo: 'Contrato de trabajo', tituloCentro: 'Contrato individual de trabajo a plazo ' + (fijo ? 'fijo' : 'indefinido'), contrato: true, sinLugar: true,
+          texto: partes.join('\n\n'),
+          firmas: [{ nombre: emp.representante, l1: 'C.I. ' + (emp.ciRepresentante || ''), l2: 'EMPLEADOR · ' + U.mayus(emp.razonSocial) }, { nombre: U.nombreCompleto(k), l1: 'C.I. ' + ciDe(k), l2: 'TRABAJADOR' }] };
+      } },
     renuncia: { nombre: 'Carta de renuncia', icono: 'editar', ayuda: 'La firma el trabajador. Es su retiro voluntario.',
       ini: function (k) { return { fechaUltimo: k.fechaRetiro || '' }; },
       campos: function (d) { return campo('Último día de trabajo', 'fechaUltimo', d.fechaUltimo, 'date') + campo('Motivo (opcional)', 'motivoTexto', d.motivoTexto, 'text', { ph: 'Ej. motivos personales' }); },
@@ -372,7 +435,7 @@
           firmas: [{ nombre: emp.representante, l1: emp.cargoRepresentante || 'Representante Legal', l2: U.mayus(emp.razonSocial) }] };
       } }
   };
-  var ORDEN = ['renuncia', 'aceptacion', 'despido', 'memo', 'tercero', 'vacacion', 'anticipo', 'incremento', 'noadeudo'];
+  var ORDEN = ['contrato', 'renuncia', 'aceptacion', 'despido', 'memo', 'tercero', 'vacacion', 'anticipo', 'incremento', 'noadeudo'];
 
   function armarCarta(emp, k, d, idReg) {
     var t = TIPOS[d.tipo];
@@ -390,7 +453,7 @@
     var todos = D.empleados().slice().sort(function (a, b) { return U.nombreCompleto(a).localeCompare(U.nombreCompleto(b), 'es'); });
     var k = (idEmp && D.empleado(idEmp)) || null;
     var reg = k && idReg ? (k.cartas || []).find(function (c) { return c.id === idReg; }) : null;
-    var d = reg ? Object.assign({}, reg.datos, { numero: reg.numero }) : { tipo: V.cartas._tipo || 'renuncia', fecha: U.hoyIso(), lugar: 'Santa Cruz de la Sierra' };
+    var d = reg ? Object.assign({}, reg.datos, { numero: reg.numero }) : { tipo: V.cartas._tipo || 'contrato', fecha: U.hoyIso(), lugar: 'Santa Cruz de la Sierra' };
     if (!reg && k) Object.assign(d, TIPOS[d.tipo].ini(k));
     var h = '<section class="portada" style="background-image:url(assets/fotos/contrato-euclides-oscuro.jpg);min-height:200px"><div class="txt"><span class="kicker">Documentos del personal</span>' +
       '<h1 style="font-size:clamp(30px,3.6vw,44px)">Cartas y documentos</h1><p>Renuncia, despido, memorándum, vacación, anticipos y más: elige, completa, revisa el texto y descárgalo en PDF.</p></div></section>';
@@ -450,6 +513,7 @@
       if (d.tipo === 'anticipo') return 'Bs ' + bs(d.monto) + ' en ' + (d.cuotas || 1) + ' cuota(s)' + (d.desde ? ' desde ' + d.desde : '');
       if (d.tipo === 'incremento') return 'Nuevo básico Bs ' + bs(d.nuevo) + (d.desde ? ' desde ' + U.fecha(d.desde) : '');
       if (d.tipo === 'despido') return d.causa === 'SIN' ? 'Sin causa' : 'Art. 16 inciso ' + d.causa;
+      if (d.tipo === 'contrato') return (d.modalidad === 'FIJO' ? 'Plazo fijo ' + U.fecha(d.inicio) + ' al ' + U.fecha(d.fin) : 'Indefinido desde ' + U.fecha(d.inicio)) + ' · Bs ' + bs(k.sueldoBasico);
       if (d.fechaUltimo) return 'Último día ' + U.fecha(d.fechaUltimo);
       return '';
     };
@@ -488,7 +552,7 @@
       previa();
     });
     fC.addEventListener('change', function (ev) {
-      if (ev.target.name === 'causa' || ev.target.name === 'desde' || ev.target.name === 'hasta') {
+      if (ev.target.name === 'causa' || ev.target.name === 'desde' || ev.target.name === 'hasta' || ev.target.name === 'modalidad') {
         Object.assign(d, leerForm(U.$('#cartaCampos', cont))); delete d.texto; pintarCampos(); previa();
       }
     });

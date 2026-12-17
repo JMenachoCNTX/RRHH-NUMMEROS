@@ -842,3 +842,45 @@ input, select, textarea { transition: border-color .2s, box-shadow .2s, backgrou
 .tipos-carta button[aria-selected="true"] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
 .tipos-carta svg { width: 18px; height: 18px; flex: none; }
 textarea[name="texto"] { min-height: 260px; font: 14px/1.5 "Times New Roman", Times, serif; }
+
+/* ---------- Finiquito en formato del Ministerio de Trabajo (versión 44) ---------- */
+.hoja.fm { font: 8.6pt/1.25 "Times New Roman", Times, serif; color: #000; display: flex; flex-direction: column; }
+.vista-previa .hoja.fm { width: 612pt; min-height: 792pt; padding: 22pt 30pt; max-width: none; }
+.fm-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4pt; }
+.fm-cab img { height: 50pt; width: auto; }
+.fm-cab h1 { font: 700 26pt "Times New Roman", Times, serif !important; letter-spacing: .08em; margin: 0; }
+.fm-sec { font: 700 8.6pt "Times New Roman", Times, serif !important; margin: 6pt 0 3pt; }
+.fm-caja { border: 1pt solid #000; }
+.fm-f { display: flex; border-bottom: .6pt solid #000; }
+.fm-f:last-child { border-bottom: 0; }
+.fm-c { display: flex; gap: 6pt; align-items: baseline; padding: 1.8pt 5pt; border-right: .6pt solid #000; min-width: 0; }
+.fm-c:last-child { border-right: 0; }
+.fm-c span { white-space: nowrap; font-size: 7.6pt; }
+.fm-c b { font-weight: 700; }
+.fm-t { width: 100%; border-collapse: collapse; margin-top: 4pt; }
+.fm-t th, .fm-t td { border: .6pt solid #000; padding: 1.3pt 5pt; font-size: 7.9pt; }
+.fm-meses td:first-child { width: 32%; white-space: nowrap; }
+.fm-t th { font-weight: 700; text-align: center; }
+.fm-meses td:not(:first-child) { white-space: nowrap; width: 17%; }
+.fm-bs { float: left; }
+.fm-m { float: right; font-weight: 700; }
+.fm-neg td { font-weight: 700; }
+.fm-sang { padding-left: 14pt !important; }
+.fm-ben td.fm-et { width: 44%; }
+.fm-ben td.fm-det { width: 26%; }
+.fm-ben td.fm-sub, .fm-ben td.fm-tot { width: 15%; white-space: nowrap; }
+.fm-pago { margin-top: 5pt; font-size: 8.4pt; }
+.fm-decl { margin-top: 5pt; text-align: justify; line-height: 1.35; font-size: 8.4pt; }
+.fm-lugar { margin-top: 4pt; font-size: 8.4pt; }
+.fm-firmas { display: flex; justify-content: space-around; margin-top: 28pt; }
+.fm-firmas div { width: 190pt; text-align: center; font-size: 8.4pt; display: flex; flex-direction: column; gap: 3pt; }
+.fm-firmas span { border-top: .8pt solid #000; }
+.fm-sel { display: inline-flex; gap: 6px; margin-bottom: 10px; }
+
+/* Contrato de trabajo (versión 44): varias hojas, el texto corre solo de una hoja a la siguiente al imprimir */
+.hoja.carta-m.contrato-m { overflow: visible; display: block; }
+.contrato-m .ca-texto { font-size: 10.5pt; line-height: 1.5; margin-top: 12pt; }
+.contrato-m .ca-texto p { text-align: justify; margin-bottom: 7pt; }
+.contrato-m .ca-titulo { margin: 0 0 12pt; }
+.contrato-m .ca-firmas { margin-top: 0; padding-top: 70pt; break-inside: avoid; page-break-inside: avoid; }
+.contrato-m .cm-agua { position: absolute; top: 380pt; }
