@@ -684,7 +684,7 @@ body.sin-sesion .app { visibility: hidden; }
 
 /* Versión 31 · Usuarios del Panel con «Solo lectura» (auditoría): se ocultan los botones que cambian datos.
    Aunque alguien cambie algo en pantalla, no se guarda (js/nube.js) y las reglas de Firestore lo rechazan. */
-body.solo-lectura :is(#finGuardar, #finBorrar, #nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
+body.solo-lectura :is(#finGuardar, #finBorrar, #cartaBorrar, #nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
   #bkImp, #subirLocal, #borrarTodo, #agrAcceso, #certEnv, #bolEnv, #pagoEfe, #archCli, #agCerrar, #agReabrir) { display: none !important; }
 .aviso-lectura { background: #8EB69B; color: #051F20; font-size: 13px; padding: 7px 14px; border-radius: 8px; margin: 0 0 12px; }
 
@@ -819,3 +819,26 @@ input, select, textarea { transition: border-color .2s, box-shadow .2s, backgrou
 .doc-n .fn-titulo { margin: 6pt 0 4pt; }
 .fn-firmas .dn-firma { width: 170pt; padding-top: 5pt; }
 .alerta-doc { margin-top: 12pt; padding: 7pt 9pt; border: 1pt solid var(--dn-linea); border-left: 3pt solid var(--dn-osc); font-size: 7.6pt; line-height: 1.45; }
+
+/* ---------- Cartas y documentos (versión 42) ---------- */
+.carta-m .ca-texto { font: 11pt/1.6 "Times New Roman", Times, serif; padding: 0 44pt; margin-top: 22pt; }
+.carta-m .ca-texto p { margin: 0 0 9pt; }
+.carta-m .ca-cite { text-align: left !important; font-size: 10pt; }
+.carta-m .ca-lugar { text-align: right !important; }
+.carta-m .ca-dest { text-align: left !important; margin: 12pt 0 12pt !important; line-height: 1.35; }
+.carta-m .ca-ref { text-align: right !important; margin: 0 0 14pt !important; }
+.carta-m .ca-titulo { margin: 6pt 0 16pt; font-size: 15pt; }
+.carta-m .ca-memo { width: 100%; border-collapse: collapse; margin: 0 0 16pt; font: 10.5pt/1.4 "Times New Roman", Times, serif; border-top: 1.2pt solid #111; border-bottom: 1.2pt solid #111; }
+.carta-m .ca-memo td { padding: 3pt 4pt; vertical-align: top; }
+.carta-m .ca-memo td:first-child { width: 60pt; font-weight: 700; }
+.carta-m .ca-firmas { margin: auto 44pt 0; padding-top: 50pt; display: flex; justify-content: center; gap: 40pt; }
+.carta-m .ca-firma { width: 220pt; display: flex; flex-direction: column; align-items: center; text-align: center; font: 10pt/1.45 "Times New Roman", Times, serif; color: #111; }
+.carta-m .ca-firmas.dos .ca-firma { width: 200pt; }
+.carta-m .ca-copia { margin: 14pt 44pt 0; font: 8.5pt "Times New Roman", Times, serif; color: #333; }
+.carta-m .cm-pie { margin-top: 16pt; }
+.tipos-carta { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tipos-carta button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px 12px; border: 1.5px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--texto); font: 600 14px var(--display); cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.tipos-carta button:hover { transform: translateY(-1px); border-color: var(--verde-300); }
+.tipos-carta button[aria-selected="true"] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.tipos-carta svg { width: 18px; height: 18px; flex: none; }
+textarea[name="texto"] { min-height: 260px; font: 14px/1.5 "Times New Roman", Times, serif; }

@@ -1,8 +1,8 @@
 {
-  "version": "41",
+  "version": "42",
   "fecha": "17/12/2026",
   "novedades": [
-    "Nueva pantalla «Finiquitos»: calcula indemnización, desahucio, aguinaldo, vacación y descuentos con el formulario del Ministerio de Trabajo.",
-    "El finiquito se descarga en PDF (con hoja de cómo se calculó) y en Excel con fórmulas, y queda guardado en la ficha del trabajador."
+    "Nueva pantalla «Cartas y documentos»: renuncia, aceptación de renuncia, carta de retiro, memorándum, pago a un tercero, vacación, anticipo, incremento salarial y constancia de no adeudo.",
+    "El texto se arma solo con los datos del trabajador y se puede corregir antes de imprimir. Cada documento queda en el historial (los memorándums se numeran solos)."
   ]
 }

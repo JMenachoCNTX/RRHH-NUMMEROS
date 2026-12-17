@@ -321,6 +321,40 @@
       'El finiquito debe llevar el visto bueno del Ministerio de Trabajo.</div>';
   };
 
+  /* ---------- Cartas y documentos del personal (versión 42) ----------
+     c = { titulo, cite, lugarFecha, destinatario: [líneas], ref, texto (párrafos separados por línea en blanco; **negrita**),
+           firmas: [{ nombre, l1, l2 }], copia, memo: { de, a, fecha } } */
+  function parrafos(txt) {
+    return String(txt || '').split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) {
+      return '<p>' + e(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+  Doc.carta = function (empresa, c) {
+    var marca = empresa.logo ? '<img class="cm-agua" src="' + e(empresa.logo) + '" alt="">' : '';
+    var pieDatos = [empresa.direccion ? '<b>Dir.:</b> ' + e(empresa.direccion) : '', empresa.correoEmpresa ? '<b>Correo:</b> ' + e(empresa.correoEmpresa) : '',
+      empresa.telefono ? '<b>Cel.:</b> ' + e(empresa.telefono) : ''].filter(Boolean).join('&nbsp;&nbsp; ');
+    var cab = '';
+    if (c.memo) {
+      cab = '<h2 class="cm-titulo ca-titulo">' + e(U.mayus(c.titulo)) + '</h2>' +
+        '<table class="ca-memo"><tr><td>CITE:</td><td><b>' + e(c.cite || '') + '</b></td></tr><tr><td>DE:</td><td>' + e(c.memo.de) + '</td></tr><tr><td>A:</td><td><b>' + e(c.memo.a) + '</b></td></tr>' +
+        '<tr><td>FECHA:</td><td>' + e(c.lugarFecha) + '</td></tr>' + (c.ref ? '<tr><td>REF.:</td><td><b>' + e(U.mayus(c.ref)) + '</b></td></tr>' : '') + '</table>';
+    } else {
+      cab = (c.cite ? '<p class="ca-cite">' + e(c.cite) + '</p>' : '') + '<p class="ca-lugar">' + e(c.lugarFecha) + '</p>' +
+        (c.destinatario && c.destinatario.length ? '<p class="ca-dest">' + c.destinatario.map(function (l, i) { return i === c.destinatario.length - 1 ? '<u>' + e(l) + '</u>' : e(l); }).join('<br>') + '</p>' : '') +
+        (c.ref ? '<p class="ca-ref"><b>Ref.: ' + e(U.mayus(c.ref)) + '</b></p>' : '') + (c.tituloCentro ? '<h2 class="cm-titulo ca-titulo">' + e(U.mayus(c.tituloCentro)) + '</h2>' : '');
+    }
+    var firmas = (c.firmas || []).map(function (f) {
+      return '<div class="ca-firma"><span class="cm-linea"></span>' + (f.nombre ? '<b>' + e(U.mayus(f.nombre)) + '</b>' : '<b>&nbsp;</b>') + (f.l1 ? '<span>' + e(f.l1) + '</span>' : '') + (f.l2 ? '<span>' + e(f.l2) + '</span>' : '') + '</div>';
+    }).join('');
+    return '<div class="hoja doc-n cert-m carta-m">' + marca + encabezado(empresa, c.titulo, c.fechaCorta || '') +
+      '<div class="cm-texto ca-texto">' + cab + parrafos(c.texto) + '</div>' +
+      '<div class="ca-firmas' + ((c.firmas || []).length > 1 ? ' dos' : '') + '">' + firmas + '</div>' +
+      (c.copia ? '<p class="ca-copia">' + e(c.copia) + '</p>' : '') +
+      (pieDatos ? '<div class="cm-pie">' + (empresa.logo ? '<img src="' + e(empresa.logo) + '" alt="">' : '') + '<span>' + pieDatos + '</span></div>' : '') +
+      pie() + '</div>';
+  };
+  Doc.fechaLarga = fechaCert;
+
   /* ---------- Asiento contable de la planilla ---------- */
   Doc.asientoLineas = function (calc) {
     var t = calc.totales;
