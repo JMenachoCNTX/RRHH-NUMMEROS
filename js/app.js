@@ -149,7 +149,7 @@
       }
     });
     /* En computadora: el botón alterna el menú compacto (solo iconos). En celular: abre el menú. */
-    var aplicarMenuMini = function () { U.$('#app').classList.toggle('menu-mini', !D.get().menuFijo); };
+    var aplicarMenuMini = function () { U.$('#app').classList.add('menu-mini'); }; /* versión 48: el menú ya no se despliega en computadora */
     aplicarMenuMini();
     U.$('#btnMenu').addEventListener('click', function () {
       if (matchMedia('(max-width: 900px)').matches) { U.$('#app').classList.toggle('menu-abierto'); return; }

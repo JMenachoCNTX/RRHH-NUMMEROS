@@ -54,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 47, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 48, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -267,3 +267,9 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   interruptor); sin soporte, fundido de colores (`html.tema-cambiando`).
 - Letra del cuerpo: **Questrial** (la del artefacto «Web NUMMEROS»); títulos y botones Akshar. Antes el cuerpo usaba Century Gothic (que es de CONTAX).
 - Inicio: solo la presentación (sin botones de acceso rápido).
+
+## Versión 48
+- **Menú siempre cerrado en computadora** (`aplicarMenuMini` pone siempre `menu-mini`; el botón ☰ se oculta en pantallas > 900 px, en celular sigue abriendo el menú).
+  Solo la N arriba (`logo-mini-oscuro`), sin logo completo ni CONTAX. Al pasar el cursor por un ícono, `botones.js` muestra su nombre al costado
+  (`.punta-tip.lado`, se desliza). La versión se ve abajo en color claro.
+- Ícono de Excel (`excel` en `IC` de `vistas.js` y en `P` de `botones.js`): tapa con X + hoja con renglones (modelo que mandó Jhonny).

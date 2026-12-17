@@ -18,7 +18,7 @@
     embudo: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
     buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     imprimir: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
-    excel: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/>',
+    excel: '<path d="M2.5 5.2L13 3.2v17.6L2.5 18.8z"/><path d="M5.6 8.8l4 6.4M9.6 8.8l-4 6.4"/><path d="M13 6h7.2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H13"/><path d="M15 9h1.2M17.8 9h1.6M15 12h1.2M17.8 12h1.6M15 15h1.2M17.8 15h1.6"/>',
     banco: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
     subir: '<path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 3h16"/>',
     editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',

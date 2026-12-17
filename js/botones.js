@@ -8,7 +8,7 @@
     imprimir: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
     ojo: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/>',
-    excel: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/>',
+    excel: '<path d="M2.5 5.2L13 3.2v17.6L2.5 18.8z"/><path d="M5.6 8.8l4 6.4M9.6 8.8l-4 6.4"/><path d="M13 6h7.2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H13"/><path d="M15 9h1.2M17.8 9h1.6M15 12h1.2M17.8 12h1.6M15 15h1.2M17.8 15h1.6"/>',
     banco: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
     gobierno: '<path d="M4 21h16M5 21V11M19 21V11M9 21v-6h6v6M3 11l9-7 9 7z"/>',
     correo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
@@ -141,17 +141,19 @@
   var tip = null, actual = null;
   function mostrar(el) {
     var txt = el.getAttribute('data-tip') || el.getAttribute('aria-label'); if (!txt) return;
+    var lado = el.matches('#menu a');
     if (!tip) { tip = document.createElement('div'); tip.className = 'punta-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
     actual = el; tip.textContent = txt;
     var r = el.getBoundingClientRect(); tip.style.left = '0px'; tip.style.top = '0px'; tip.classList.add('ver');
-    var w = tip.offsetWidth, h = tip.offsetHeight;
-    var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
-    var y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+    tip.classList.toggle('lado', lado);
+    var w = tip.offsetWidth, h = tip.offsetHeight, x, y;
+    if (lado) { x = r.right + 14; y = r.top + r.height / 2 - h / 2; }
+    else { x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8); y = r.top - h - 8; if (y < 8) y = r.bottom + 8; }
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
   function ocultar() { actual = null; if (tip) tip.classList.remove('ver'); }
-  document.addEventListener('mouseover', function (ev) { var el = ev.target.closest && ev.target.closest('.solo-icono[data-tip]'); if (el && el !== actual) mostrar(el); else if (!el && actual) ocultar(); });
-  document.addEventListener('focusin', function (ev) { var el = ev.target.closest && ev.target.closest('.solo-icono[data-tip]'); if (el) mostrar(el); });
+  document.addEventListener('mouseover', function (ev) { var el = ev.target.closest && ev.target.closest('.solo-icono[data-tip]') || (innerWidth > 900 && ev.target.closest('#menu a')); if (el && el !== actual) mostrar(el); else if (!el && actual) ocultar(); });
+  document.addEventListener('focusin', function (ev) { var el = ev.target.closest && (ev.target.closest('.solo-icono[data-tip]') || (innerWidth > 900 && ev.target.closest('#menu a'))); if (el) mostrar(el); });
   document.addEventListener('focusout', ocultar);
   document.addEventListener('scroll', ocultar, true);
   document.addEventListener('click', function () { setTimeout(ocultar, 50); }, true);

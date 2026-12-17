@@ -908,7 +908,6 @@ textarea[name="texto"] { min-height: 260px; font: 14px/1.5 "Times New Roman", Ti
   .app.menu-mini .lateral:not(:hover) .menu { align-items: center; }
   .app.menu-mini .lateral:not(:hover) .menu a { justify-content: center; padding: 10px; }
   .app.menu-mini .lateral:not(:hover) .menu a svg { width: 20px; height: 20px; }
-  .app.menu-mini .lateral .menu a .txt { animation: nmAparece .3s ease both; }
 }
 
 /* Cambio de tema: transición suave (círculo con View Transitions; si no hay, fundido de colores) */
@@ -950,3 +949,29 @@ html.tema-cambiando *, html.tema-cambiando *::before, html.tema-cambiando *::aft
 .clip-f110.con { background: #235347; color: #DAF1DE; border-color: #235347; }
 .clip-f110:hover { filter: brightness(1.06); }
 :root[data-tema="oscuro"] .clip-f110:not(.con) { background: #163832; border-color: #235347; color: #8EB69B; }
+
+/* ---------- Versión 48: menú siempre cerrado (solo íconos), solo la N, versión legible ---------- */
+@media (min-width: 901px) {
+  .barra .btn-menu { display: none !important; }
+  .app.menu-mini .lateral, .app.menu-mini .lateral:hover { width: 72px; box-shadow: none; overflow: visible; }
+  .app.menu-mini .lateral .txt, .app.menu-mini .lateral .grupo, .app.menu-mini .lateral .marca small,
+  .app.menu-mini .lateral .marca .logo-claro, .app.menu-mini .lateral .marca .logo-oscuro,
+  .app.menu-mini .lateral .marca .logo-mini-claro, .app.menu-mini .lateral .firma-marca { display: none !important; }
+  .app.menu-mini .lateral .marca { align-items: center; padding: 4px 0 10px; }
+  .app.menu-mini .lateral .marca .logo-mini-oscuro { display: block !important; height: 30px; width: auto; transition: transform .3s ease; }
+  .app.menu-mini .lateral .marca:hover .logo-mini-oscuro { transform: scale(1.08) rotate(-4deg); }
+  .app.menu-mini .lateral .menu { gap: 6px; align-items: center; overflow: visible; }
+  .app.menu-mini .lateral .menu a { justify-content: center; padding: 10px; }
+  .app.menu-mini .lateral .menu a svg { width: 20px; height: 20px; }
+  .app.menu-mini .lateral .menu a.activo { background: var(--menu-activo); }
+  .app.menu-mini .lateral .pie-menu { padding: 10px 0 0; text-align: center; }
+  .app.menu-mini .lateral .version-app { display: block !important; }
+}
+/* Número de versión más claro para que se lea bien */
+.lateral .version-app { color: #DAF1DE; opacity: .9; font: 600 12px var(--display); letter-spacing: .04em; }
+.acceso-flota .version-app { color: rgba(218, 241, 222, .9); }
+/* Etiqueta del menú: sale al costado del ícono, deslizándose */
+.punta-tip.lado { background: #DAF1DE; color: #051F20; font-size: 14px; padding: 7px 12px; transform: translateX(-8px); box-shadow: 0 8px 22px rgba(5, 31, 32, .3); }
+.punta-tip.lado::before { content: ""; position: absolute; left: -5px; top: 50%; width: 10px; height: 10px; background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 2px; }
+.punta-tip.lado.ver { transform: none; }
+.acceso-flota .version-app { color: #DAF1DE; font: 600 13px var(--display); letter-spacing: .06em; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
