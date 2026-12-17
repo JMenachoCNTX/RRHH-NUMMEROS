@@ -56,8 +56,9 @@
     dibujar: function (raiz) {
       var m = oscuro() ? 'dark' : 'light';
       (raiz || document).querySelectorAll('[data-icono]').forEach(function (el) {
-        if (el.dataset.dibujado === m + el.dataset.icono) return;
-        el.innerHTML = icono(el.dataset.icono, m); el.dataset.dibujado = m + el.dataset.icono;
+        var mm = el.dataset.modo || m;
+        if (el.dataset.dibujado === mm + el.dataset.icono) return;
+        el.innerHTML = icono(el.dataset.icono, mm); if (el.dataset.recorte) el.firstChild.setAttribute('viewBox', '38 38 164 164'); el.dataset.dibujado = mm + el.dataset.icono;
       });
     },
     /* Estado vacío: ícono en relieve + texto */

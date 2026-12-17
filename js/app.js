@@ -22,8 +22,10 @@
   function pintarMenu(actual) {
     U.$('#menu').innerHTML = RUTAS.map(function (r) {
       if (r.grupo) return '<div class="grupo">' + r.grupo + '</div>';
-      return '<a href="#/' + r.id + '"' + (r.id === actual ? ' class="activo" aria-current="page"' : '') + ' title="' + r.titulo + '">' + V.ic(r.icono) + '<span class="txt">' + r.titulo + '</span></a>';
+      return '<a href="#/' + r.id + '"' + (r.id === actual ? ' class="activo" aria-current="page"' : '') + ' title="' + r.titulo + '" aria-label="' + r.titulo + '">' +
+        (window.Relieve ? '<span class="relieve relieve-menu" data-icono="' + r.id + '" data-modo="dark" data-recorte="1" aria-hidden="true"></span>' : V.ic(r.icono)) + '<span class="txt">' + r.titulo + '</span></a>';
     }).join('');
+    if (window.Relieve) Relieve.dibujar(U.$('#menu'));
   }
 
   function pintarEmpresas() {
@@ -150,11 +152,11 @@
       D.tema(oscuroAhora ? 'claro' : 'oscuro'); aplicarTema();
     });
     /* En computadora: el botón alterna el menú compacto (solo iconos). En celular: abre el menú. */
-    var aplicarMenuMini = function () { U.$('#app').classList.toggle('menu-mini', !!D.get().menuMini); };
+    var aplicarMenuMini = function () { U.$('#app').classList.toggle('menu-mini', !D.get().menuFijo); };
     aplicarMenuMini();
     U.$('#btnMenu').addEventListener('click', function () {
       if (matchMedia('(max-width: 900px)').matches) { U.$('#app').classList.toggle('menu-abierto'); return; }
-      D.get().menuMini = !D.get().menuMini; D.guardar(); aplicarMenuMini();
+      D.get().menuFijo = !D.get().menuFijo; D.guardar(); aplicarMenuMini();
     });
     U.$('#app').addEventListener('click', function (ev) { if (ev.target === U.$('#app')) U.$('#app').classList.remove('menu-abierto'); });
     U.$('#btnSalir').addEventListener('click', function () {
@@ -169,6 +171,7 @@
       U.$('#usuarioNube').textContent = u.displayName || u.email;
       U.$('#usuarioNube').title = u.email;
       U.$('#usuarioNube').title = u.email + (N.rol() ? ' · usuario del Panel (' + (N.soloLectura() ? 'solo lectura' : 'administrador') + ')' : ' · cuenta de Google');
+      U.$('#btnSalir').title = 'Cerrar sesión · ' + (u.displayName || u.email);
       if (N.soloLectura() && !U.$('#avisoLectura')) {
         var av = document.createElement('div'); av.id = 'avisoLectura'; av.className = 'aviso-lectura';
         av.textContent = 'Acceso de solo lectura (auditoría): puedes ver y descargar todo, pero no se guarda ningún cambio.';

@@ -15,7 +15,7 @@
   };
 
   /* ================= Documentos del trabajador ================= */
-  E.TIPOS = ['Finiquito', 'Contrato', 'Carnet de identidad', 'Memorándum', 'Certificado médico', 'Renuncia', 'Otro'];
+  E.TIPOS = ['Finiquito', 'Contrato', 'Formulario F-110', 'Carnet de identidad', 'Memorándum', 'Certificado médico', 'Renuncia', 'Otro'];
   E.documentos = function (id) {
     var k = D.empleado(id); if (!k) return;
     var emp = D.empresa(k.empresaId) || D.empresaActiva();

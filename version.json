@@ -1,8 +1,9 @@
 {
-  "version": "45",
+  "version": "46",
   "fecha": "17/12/2026",
   "novedades": [
-    "Íconos en relieve de la marca NUMMEROS junto al título de cada pantalla y en las portadas.",
-    "Los espacios vacíos (por ejemplo, «Elige un trabajador…») ahora muestran un ícono en relieve; se adaptan al modo oscuro."
+    "Menú solo con íconos en relieve: el nombre aparece al pasar el cursor o al abrirlo con el botón ☰. Botones de arriba con el estilo del interruptor de modo oscuro.",
+    "Planilla del mes: clip junto a «Facturas F-110» para adjuntar el Formulario 110 de cada trabajador; el sistema lee el importe, tú lo confirmas y se descuenta del RC-IVA.",
+    "Contratos y cartas: la lista muestra solo personal activo."
   ]
 }

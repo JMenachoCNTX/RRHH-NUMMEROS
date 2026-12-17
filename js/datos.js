@@ -92,21 +92,21 @@
   /* Preferencias de este navegador (no se suben a la nube) */
   function leerPref() { try { return JSON.parse(localStorage.getItem(CLAVE_PREF) || '{}') || {}; } catch (e) { return {}; } }
   function guardarPref() {
-    try { localStorage.setItem(CLAVE_PREF, JSON.stringify({ tema: estado.tema, menuMini: !!estado.menuMini, empresaActiva: estado.empresaActiva })); } catch (e) { }
+    try { localStorage.setItem(CLAVE_PREF, JSON.stringify({ tema: estado.tema, menuMini: !!estado.menuMini, menuFijo: !!estado.menuFijo, empresaActiva: estado.empresaActiva })); } catch (e) { }
   }
   function cargarPreferencias() {
     var p = leerPref(), viejo = leerLocalAntiguo();
     /* La primera vez se toman las preferencias de los datos antiguos */
     if (!localStorage.getItem(CLAVE_PREF) && viejo) p = { tema: viejo.tema, menuMini: viejo.menuMini, empresaActiva: viejo.empresaActiva };
     if (p.tema) estado.tema = p.tema;
-    estado.menuMini = !!p.menuMini;
+    estado.menuMini = !!p.menuMini; estado.menuFijo = !!p.menuFijo;
     estado.empresaActiva = p.empresaActiva || null;
   }
 
   /* Arma el estado con lo que llegó de la nube */
   function desdeNube(nube) {
     var aj = (nube.ajustes || [])[0] || {};
-    var pref = { tema: estado.tema, menuMini: estado.menuMini, empresaActiva: estado.empresaActiva };
+    var pref = { tema: estado.tema, menuMini: estado.menuMini, menuFijo: estado.menuFijo, empresaActiva: estado.empresaActiva };
     estado = normalizar({ config: aj.config, empresas: nube.empresas || [], empleados: nube.empleados || [], planillas: nube.planillas || [], aguinaldos: nube.aguinaldos || [] });
     Object.assign(estado, pref);
     if (!D.empresa(estado.empresaActiva)) estado.empresaActiva = estado.empresas[0] ? estado.empresas[0].id : null;
@@ -141,7 +141,7 @@
   function subirLocalAntiguo() {
     var d = leerLocalAntiguo();
     if (!d) throw new Error('No hay datos guardados en esta computadora.');
-    var pref = { tema: estado.tema, menuMini: estado.menuMini, empresaActiva: estado.empresaActiva || d.empresaActiva };
+    var pref = { tema: estado.tema, menuMini: estado.menuMini, menuFijo: estado.menuFijo, empresaActiva: estado.empresaActiva || d.empresaActiva };
     estado = normalizar(d);
     Object.assign(estado, pref);
     limpiarBancoMercantil();
@@ -390,7 +390,7 @@
     importarRespaldo: function (txt) {
       var d = JSON.parse(txt);
       if (!d || !d.datos || !Array.isArray(d.datos.empleados)) throw new Error('El archivo no es una copia de seguridad de NUMMEROS RRHH.');
-      var pref = { tema: estado.tema, menuMini: estado.menuMini, empresaActiva: estado.empresaActiva };
+      var pref = { tema: estado.tema, menuMini: estado.menuMini, menuFijo: estado.menuFijo, empresaActiva: estado.empresaActiva };
       estado = normalizar(d.datos);
       Object.assign(estado, pref);
       if (!D.empresa(estado.empresaActiva)) estado.empresaActiva = estado.empresas[0] ? estado.empresas[0].id : null;

@@ -897,3 +897,37 @@ textarea[name="texto"] { min-height: 260px; font: 14px/1.5 "Times New Roman", Ti
 @media (prefers-reduced-motion: reduce) { .relieve-portada { animation: none; } }
 .relieve-titulo { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 4px 10px rgba(5, 31, 32, .15); margin-right: 2px; }
 @media (max-width: 600px) { .relieve-titulo { display: none; } }
+
+/* ---------- Menú con íconos en relieve y botones tipo interruptor (versión 46) ----------
+   Menú compacto por defecto: solo íconos; al pasar el cursor (o con ☰) se abre y se ve el texto. */
+.menu a { padding: 5px 8px; gap: 12px; }
+.menu a .relieve-menu { width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(142, 182, 155, .35), 0 4px 10px rgba(0, 0, 0, .25); transition: transform .2s, box-shadow .2s; }
+.menu a:hover .relieve-menu { transform: scale(1.06); box-shadow: 0 0 0 1.5px #8EB69B, 0 6px 14px rgba(0, 0, 0, .3); }
+.menu a.activo .relieve-menu { box-shadow: 0 0 0 2px #DAF1DE, 0 6px 14px rgba(0, 0, 0, .3); }
+@media (min-width: 901px) {
+  .app.menu-mini .lateral .menu a { padding-left: 5px; padding-right: 5px; }
+  .app.menu-mini .lateral:not(:hover) .menu { gap: 8px; align-items: center; }
+  .app.menu-mini .lateral:not(:hover) .menu a { justify-content: center; padding: 3px; }
+  .app.menu-mini .lateral:not(:hover) .menu a.activo { background: transparent; }
+}
+/* Botones de la barra como el interruptor de modo oscuro: píldora con borde, solo ícono */
+.barra .btn-menu, .barra .btn-salir, .barra .estado-nube { height: 32px; min-width: 48px; padding: 0 12px; border-radius: 999px; border: 1px solid #8EB69B; background: #DAF1DE; color: #235347;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0; transform: none; }
+.barra .btn-menu:hover, .barra .btn-salir:hover { background: #c8e6cf; transform: none; }
+.barra .btn-menu svg, .barra .btn-salir svg, .barra .estado-nube svg { width: 16px; height: 16px; }
+.barra .btn-salir .usuario-nube, .barra .estado-nube span { display: none !important; }
+:root[data-tema="oscuro"] .barra .btn-menu, :root[data-tema="oscuro"] .barra .btn-salir, :root[data-tema="oscuro"] .barra .estado-nube { background: #163832; border-color: #235347; color: #8EB69B; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .barra .btn-menu, :root:not([data-tema="claro"]) .barra .btn-salir, :root:not([data-tema="claro"]) .barra .estado-nube { background: #163832; border-color: #235347; color: #8EB69B; }
+}
+
+/* Clip de F-110 en la planilla (versión 46) */
+.clip-f110 { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; height: 26px; min-width: 30px; padding: 0 7px; border-radius: 999px; border: 1px solid #8EB69B;
+  background: #DAF1DE; color: #235347; cursor: pointer; vertical-align: middle; font: 700 11px var(--display); }
+.clip-f110 svg { width: 13px; height: 13px; }
+.clip-f110.con { background: #235347; color: #DAF1DE; border-color: #235347; }
+.clip-f110:hover { filter: brightness(1.06); }
+:root[data-tema="oscuro"] .clip-f110:not(.con) { background: #163832; border-color: #235347; color: #8EB69B; }
+.menu a .relieve-menu svg { width: 100%; height: 100%; }
+.barra .relieve-titulo svg { width: 100%; height: 100%; }
+.barra .relieve-titulo { border-radius: 50%; }

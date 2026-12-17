@@ -933,7 +933,10 @@
         '<td class="num" data-o="bonoAntiguedad" title="' + r.anios + ' año(s) · ' + r.pctAntiguedad + '%">' + bs(r.bonoAntiguedad) + '</td>' +
         '<td class="num">' + inp('otrosBonos') + '</td>' +
         '<td class="num destacado" data-o="totalGanado"><b>' + bs(r.totalGanado) + '</b></td><td class="num" data-o="afp">' + bs(r.afp) + '</td><td class="num" data-o="ans">' + bs(r.ans) + '</td>' +
-        '<td class="num"><span data-o="rcIva">' + bs(r.rcIva) + '</span> ' + inp('facturasF110') + '</td><td class="num">' + inp('anticipos') + '</td><td class="num">' + inp('otrosDescuentos') + '</td>' +
+        '<td class="num"><span data-o="rcIva">' + bs(r.rcIva) + '</span> ' + inp('facturasF110') +
+        '<button type="button" class="clip-f110' + ((f.f110 || []).length ? ' con' : '') + '" data-f110="' + i + '" title="' + ((f.f110 || []).length ? (f.f110.length + ' F-110 adjunto(s): ver o agregar') : 'Adjuntar el F-110 del trabajador') + '" aria-label="Formularios F-110">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>' +
+        ((f.f110 || []).length ? '<span>' + f.f110.length + '</span>' : '') + '</button></td><td class="num">' + inp('anticipos') + '</td><td class="num">' + inp('otrosDescuentos') + '</td>' +
         '<td class="num" data-o="totalDescuentos">' + bs(r.totalDescuentos) + '</td><td class="num destacado" data-o="liquido"><b>' + bs(r.liquido) + '</b></td>' +
         '<td class="num suave" data-o="patronal">' + bs(r.cajaSalud + r.gestoraPatronal) + '</td></tr>';
     });
@@ -943,6 +946,7 @@
     refrescarFiltroPl(cont, p);
 
     U.$$('[data-det]', cont).forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); detalleFila(p, +a.dataset.det); }; });
+    U.$$('[data-f110]', cont).forEach(function (b) { b.onclick = function () { F110.abrir(p, +b.dataset.f110, function () { App.refrescar(); }); }; });
     U.$$('#tPl th[data-col]', cont).forEach(function (th) {
       th.onclick = function () {
         var c = th.dataset.col, cf = D.calcularPlanilla(p), secciones;
@@ -1007,7 +1011,7 @@
           '<p class="suave">El personal de la planilla, la fecha de pago y la glosa se mantienen.</p>',
           [{ texto: 'Cancelar', clase: 'btn btn-fantasma' }, { texto: 'Limpiar', clase: 'btn btn-peligro', accion: function () {
             p.filas.forEach(function (f) {
-              f.dias = ''; f.horasExtra = 0; f.horasNocturnas = 0; f.bonoProduccion = 0; f.dominicales = 0; f.otrosBonos = 0; f.facturasF110 = 0; f.anticipos = 0; f.otrosDescuentos = 0;
+              f.dias = ''; f.horasExtra = 0; f.horasNocturnas = 0; f.bonoProduccion = 0; f.dominicales = 0; f.otrosBonos = 0; f.facturasF110 = 0; f.anticipos = 0; f.otrosDescuentos = 0; delete f.f110;
             });
             D.guardarPlanilla(p); App.refrescar(); U.aviso('Planilla limpia');
           } }]);

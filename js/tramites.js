@@ -461,7 +461,9 @@
     var hist = [];
     todos.forEach(function (x) { (x.cartas || []).forEach(function (c) { hist.push({ k: x, c: c }); }); });
     hist.sort(function (a, b) { return String(b.c.guardadoEn || '').localeCompare(String(a.c.guardadoEn || '')); });
-    var opc = [['', '— Elegir —']].concat(todos.map(function (x) { return [x.id, U.nombreCompleto(x) + ((x.estado || 'ACTIVO') === 'RETIRADO' ? ' (retirado)' : '')]; }));
+    /* Solo personal ACTIVO (versión 46); un retirado solo aparece si se abre un documento suyo desde el historial */
+    var opc = [['', '— Elegir —']].concat(todos.filter(function (x) { return (x.estado || 'ACTIVO') !== 'RETIRADO' || (k && x.id === k.id); })
+      .map(function (x) { return [x.id, U.nombreCompleto(x) + ((x.estado || 'ACTIVO') === 'RETIRADO' ? ' (retirado)' : '')]; }));
     h += '<div class="rejilla r2" style="align-items:start;margin-top:18px"><div class="tarjeta">' +
       '<p class="peq" style="margin-bottom:8px"><b>¿Qué documento?</b></p><div class="tipos-carta" id="tiposCarta">' +
       ORDEN.map(function (t) { return '<button type="button" data-tipo="' + t + '" aria-selected="' + (d.tipo === t) + '">' + ic(TIPOS[t].icono) + TIPOS[t].nombre + '</button>'; }).join('') + '</div>' +

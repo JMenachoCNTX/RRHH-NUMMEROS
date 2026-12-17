@@ -54,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 45, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 46, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -245,3 +245,14 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Dónde: junto al título de la barra superior en TODAS las pantallas (`#iconoVista`, se oculta en celular), arriba del título de cada portada
   (`.relieve-portada`, lo pone `decorar()` en `app.js`, también cuando la pantalla se repinta sola: MutationObserver sobre `#vista`) y en estados vacíos
   (`Relieve.vacio(icono, texto)`). `aplicarTema` los redibuja al cambiar de modo.
+
+## Versión 46: menú de íconos, F-110 adjunto
+- **Menú**: compacto por defecto (`menu-mini` salvo preferencia `menuFijo`, que cambia el botón ☰); cada opción es un ícono en relieve
+  (`.relieve-menu`, `data-modo="dark"` fijo y `data-recorte` = viewBox acercado a la placa); el texto sale al pasar el cursor (`title` + menú que se abre).
+  Botones de la barra (☰, nube, salir) como píldoras del interruptor de tema, solo ícono (nombre/estado en `title`).
+- **F-110 en la Planilla del mes** (`js/f110.js`, `F110.abrir(p, i)`): clip junto a la casilla «Facturas F-110». Lee PDF con texto (pdf.js 3.11 de Mozilla en
+  `vendor/pdf.min.js` + worker; busca la línea con «importe/total/factura» y descarta «13 %/crédito»), Excel/CSV (suma la columna «Importe»); foto = a mano.
+  El importe siempre se confirma. Guarda `fila.f110 = [{nombre, importe, url, fecha, por}]` y `fila.facturasF110` = suma (el cálculo de RC-IVA no cambia).
+  Con sesión del Panel sube el archivo al Drive como documento del trabajador (tipo «Formulario F-110»). No probado con un F-110 real del SIAT: ajustar `F110.buscarImporte` si falla.
+- **Contratos y cartas**: la lista solo muestra personal ACTIVO (un retirado solo si se abre un documento suyo guardado). Certificados siguen con todos (se piden al retirarse).
+- Pendiente: bot de Telegram para mandar los archivos generados (como los otros bots de Jhonny).
