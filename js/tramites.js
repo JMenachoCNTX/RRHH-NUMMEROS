@@ -109,7 +109,7 @@
     var fF = U.$('#fFin', cont);
     U.$('select[name=emp]', fF).onchange = function (ev) { location.hash = '#/finiquitos/' + ev.target.value; };
     if (!k) {
-      U.$('#finPrev', cont).innerHTML = '<p class="suave" style="padding:20px;text-align:center">Elige a la persona que se retira para calcular su finiquito.</p>';
+      U.$('#finPrev', cont).innerHTML = Relieve.vacio('finiquitos', 'Elige a la persona que se retira para calcular su finiquito.');
       U.$('#finFmt', cont).hidden = true;
       return;
     }
@@ -456,7 +456,7 @@
     var d = reg ? Object.assign({}, reg.datos, { numero: reg.numero }) : { tipo: V.cartas._tipo || 'contrato', fecha: U.hoyIso(), lugar: 'Santa Cruz de la Sierra' };
     if (!reg && k) Object.assign(d, TIPOS[d.tipo].ini(k));
     var h = '<section class="portada" style="background-image:url(assets/fotos/contrato-euclides-oscuro.jpg);min-height:200px"><div class="txt"><span class="kicker">Documentos del personal</span>' +
-      '<h1 style="font-size:clamp(30px,3.6vw,44px)">Cartas y documentos</h1><p>Renuncia, despido, memorándum, vacación, anticipos y más: elige, completa, revisa el texto y descárgalo en PDF.</p></div></section>';
+      '<h1 style="font-size:clamp(30px,3.6vw,44px)">Contratos y cartas</h1><p>Contrato de trabajo, renuncia, despido, memorándum, vacación, anticipos y más: elige, completa, revisa el texto y descárgalo en PDF.</p></div></section>';
     /* Historial de toda la empresa */
     var hist = [];
     todos.forEach(function (x) { (x.cartas || []).forEach(function (c) { hist.push({ k: x, c: c }); }); });
@@ -474,7 +474,7 @@
           var t = TIPOS[x.c.tipo] || { nombre: x.c.tipo };
           return '<tr><td>' + U.fecha(x.c.fecha) + '</td><td>' + e(t.nombre) + (x.c.numero ? ' N° ' + String(x.c.numero).padStart(3, '0') : '') + '</td><td>' + e(U.nombreCompleto(x.k)) + '</td><td class="suave">' + e(x.c.resumen || '') +
             '</td><td><a class="btn btn-sm" href="#/cartas/' + x.k.id + '/' + x.c.id + '">' + ic('ojo') + 'Abrir</a></td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="suave">Todavía no se emitió ningún documento.</p>') + '</div>';
+        }).join('') + '</tbody></table></div>' : Relieve.vacio('cartas', 'Todavía no se emitió ningún documento.')) + '</div>';
     cont.innerHTML = h;
     var fC = U.$('#fCarta', cont);
     U.$('select[name=emp]', fC).onchange = function (ev) { location.hash = '#/cartas/' + ev.target.value; };
@@ -489,7 +489,7 @@
         if (k) { pintarCampos(); previa(); }
       };
     });
-    if (!k) { U.$('#cartaPrev', cont).innerHTML = '<p class="suave" style="padding:20px;text-align:center">Elige un trabajador para preparar el documento.</p>'; return; }
+    if (!k) { U.$('#cartaPrev', cont).innerHTML = Relieve.vacio('cartas', 'Elige un trabajador para preparar el documento.'); return; }
 
     var textoAuto = function () { var x = Object.assign({}, d); delete x.textoManual; return armarCarta(emp, k, x, reg && reg.id).texto; };
     var pintarCampos = function () {
@@ -635,7 +635,7 @@
             return '<tr><td><b>' + e(U.nombreCompleto(x.k)) + '</b></td><td>' + U.fecha(x.c.fecha) + '</td><td class="num">' + bs(x.a.monto) + '</td><td class="num">' + x.a.cuotas + '</td><td class="num">' + bs(x.a.cuota) + '</td><td>' + e(x.a.desde) +
               '</td><td class="num"><input type="number" min="0" max="' + x.a.cuotas + '" step="1" data-pag="' + x.k.id + '|' + x.c.id + '" value="' + x.a.pagadas + '" style="width:70px;text-align:right"></td><td class="num"><b>' + (x.a.saldo ? bs(x.a.saldo) : 'Pagado ✓') + '</b></td>' +
               '<td><a class="btn btn-sm" href="#/cartas/' + x.k.id + '/' + x.c.id + '">' + ic('ojo') + 'Ver</a></td></tr>';
-          }).join('') + '</tbody></table></div>' : '<p class="suave">No hay anticipos registrados. Créalos en Cartas y documentos → «Anticipo o préstamo».</p>') +
+          }).join('') + '</tbody></table></div>' : Relieve.vacio('reporte', 'No hay anticipos registrados. Créalos en Contratos y cartas → «Anticipo o préstamo».')) +
         '<div class="acciones" style="margin-top:12px"><a class="btn btn-primario" href="#/cartas" id="antNuevo">' + ic('mas') + 'Nuevo anticipo</a></div></div>';
       U.$('#antNuevo', cu).onclick = function () { V.cartas._tipo = 'anticipo'; };
       U.$$('[data-pag]', cu).forEach(function (i) {
@@ -708,7 +708,7 @@
     };
     var pintarR = function () {
       var c = calcRetro();
-      U.$('#retroRes', cu).innerHTML = !Calc.num(rt.pct) ? '<p class="suave">Escribe el porcentaje de incremento.</p>' : !c.meses.length ? '<div class="alerta aviso"><span>No hay planillas en esos meses.</span></div>' :
+      U.$('#retroRes', cu).innerHTML = !Calc.num(rt.pct) ? Relieve.vacio('reporte', 'Escribe el porcentaje de incremento para ver el retroactivo.') : !c.meses.length ? '<div class="alerta aviso"><span>No hay planillas en esos meses.</span></div>' :
         '<div class="tabla-envoltura"><table class="tabla" data-sin-total><thead><tr><th>Trabajador</th>' + c.meses.map(function (m) { return '<th class="num">' + Calc.MESES[m - 1] + '</th>'; }).join('') + '<th class="num">Total retroactivo</th><th class="num">Gestora ' + String(c.afp).replace('.', ',') + ' %</th><th class="num">Líquido</th></tr></thead><tbody>' +
         c.fil.map(function (o) { return '<tr><td><b>' + e(U.nombreCompleto(o.k)) + '</b></td>' + c.meses.map(function (m) { return '<td class="num">' + (o.meses[m] !== undefined ? bs(o.meses[m]) : '—') + '</td>'; }).join('') + '<td class="num">' + bs(o.total) + '</td><td class="num">' + bs(o.afp) + '</td><td class="num"><b>' + bs(o.liquido) + '</b></td></tr>'; }).join('') +
         '</tbody><tfoot><tr><td>TOTAL (' + c.fil.length + ')</td>' + c.meses.map(function () { return '<td></td>'; }).join('') + '<td class="num">' + bs(c.tot.total) + '</td><td class="num">' + bs(c.tot.afp) + '</td><td class="num">' + bs(c.tot.liquido) + '</td></tr></tfoot></table></div>';

@@ -54,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 44, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 45, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -237,3 +237,11 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
   jornada 8 h / 48 h, obligaciones, confidencialidad, conclusión Art. 16, normas, conformidad). **Pendiente: reemplazar por el formato real de MTG**
   cuando Jhonny lo envíe (solo cambiar `armar` del tipo `contrato`; no subir el contrato real al repo). Varias hojas: `.contrato-m` (display block) corre
   de hoja en hoja al imprimir (probado con Chrome).
+
+## Íconos en relieve (versión 45)
+- `js/relieve.js` (`Relieve.dibujar`, `Relieve.vacio`, `Relieve.nombres`): copia del dibujo del artefacto «Web NUMMEROS» (placa circular en relieve,
+  sombra larga en diagonal, filo de luz), en SVG, con colores de modo claro/oscuro. Trazos en cuadrícula 100×100 en `G` (un ícono por ruta: inicio, planilla,
+  generar, historial, personal, certificados, aguinaldos, finiquitos, cartas, control, empresas, configuracion + reporte, aprobado, seguridad, buscar).
+- Dónde: junto al título de la barra superior en TODAS las pantallas (`#iconoVista`, se oculta en celular), arriba del título de cada portada
+  (`.relieve-portada`, lo pone `decorar()` en `app.js`, también cuando la pantalla se repinta sola: MutationObserver sobre `#vista`) y en estados vacíos
+  (`Relieve.vacio(icono, texto)`). `aplicarTema` los redibuja al cambiar de modo.

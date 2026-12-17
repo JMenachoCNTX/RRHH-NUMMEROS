@@ -39,9 +39,24 @@
     if (t === 'claro' || t === 'oscuro') document.documentElement.setAttribute('data-tema', t);
     else document.documentElement.removeAttribute('data-tema');
     var osc = t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (window.Relieve) Relieve.dibujar();
     var b = document.getElementById('btnTema'); if (b) { b.setAttribute('aria-checked', String(osc)); b.title = osc ? 'Modo oscuro encendido: clic para apagarlo' : 'Modo oscuro apagado: clic para encenderlo'; }
   }
 
+  /* Ícono en relieve junto al título de cada pantalla (versión 45). Se vuelve a poner cuando la pantalla se repinta sola. */
+  function decorar() {
+    if (!window.Relieve) return;
+    var id = ((location.hash || '#/inicio').replace(/^#\/?/, '').split('/')[0]) || 'inicio';
+    var txt = document.querySelector('#vista .portada .txt');
+    if (txt && !txt.querySelector('.relieve')) {
+      var s = document.createElement('span');
+      s.className = 'relieve relieve-portada'; s.setAttribute('data-icono', Relieve.nombres.indexOf(id) >= 0 ? id : 'reporte'); s.setAttribute('aria-hidden', 'true');
+      txt.insertBefore(s, txt.firstChild);
+    }
+    var iv = document.getElementById('iconoVista');
+    if (iv) iv.setAttribute('data-icono', Relieve.nombres.indexOf(id) >= 0 ? id : 'reporte');
+    Relieve.dibujar(document.getElementById('vista')); if (iv) Relieve.dibujar(iv.parentNode);
+  }
   var ultimaPant = '';
   function navegar() {
     var partes = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/');
@@ -60,7 +75,7 @@
       cont.classList.remove('entra'); void cont.offsetWidth; cont.classList.add('entra');
       clearTimeout(navegar._t); navegar._t = setTimeout(function () { cont.classList.remove('entra'); }, 900);
     }
-    try { V[r.id](cont, param, param2); }
+    try { V[r.id](cont, param, param2); decorar(); }
     catch (err) {
       console.error(err);
       cont.innerHTML = '<div class="alerta error"><span><b>Algo salió mal al mostrar esta pantalla.</b> ' + U.esc(err.message) + '</span></div>';
@@ -124,6 +139,7 @@
     D.cargarPreferencias();
     aplicarTema();
     window.addEventListener('hashchange', function () { navegar(); window.scrollTo(0, 0); });
+    new MutationObserver(function () { decorar(); }).observe(U.$('#vista'), { childList: true });
     U.$('#selEmpresa').addEventListener('change', function (ev) {
       if (ev.target.value === '__nueva') { pintarEmpresas(); V.formEmpresa({}); return; }
       D.activarEmpresa(ev.target.value); App.refrescar(); U.aviso('Empresa: ' + D.empresaActiva().razonSocial);

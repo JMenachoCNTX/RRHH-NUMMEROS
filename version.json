@@ -1,8 +1,8 @@
 {
-  "version": "44",
+  "version": "45",
   "fecha": "17/12/2026",
   "novedades": [
-    "Finiquitos: nuevo botón «PDF formato Ministerio» con el formulario oficial (escudo y logo del Ministerio de Trabajo); el formato NUMMEROS sigue igual. La lista muestra solo al personal activo.",
-    "Nuevo «Contrato de trabajo» (indefinido o a plazo fijo) en «Contratos y cartas», armado con los datos del trabajador y editable antes de imprimir."
+    "Íconos en relieve de la marca NUMMEROS junto al título de cada pantalla y en las portadas.",
+    "Los espacios vacíos (por ejemplo, «Elige un trabajador…») ahora muestran un ícono en relieve; se adaptan al modo oscuro."
   ]
 }

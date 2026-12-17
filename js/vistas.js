@@ -1938,7 +1938,7 @@
     if (!esBol) {
       var prev = function () {
         var d = leerForm(U.$('#fCert', cont)), k = D.empleado(d.emp);
-        U.$('#certPrev', cont).innerHTML = k ? Doc.certificado(emp, k, { fecha: d.fecha, conSueldo: d.conSueldo, textoConducta: d.conducta }) : '<p class="suave" style="padding:20px;text-align:center">Elige un trabajador para ver el certificado.</p>';
+        U.$('#certPrev', cont).innerHTML = k ? Doc.certificado(emp, k, { fecha: d.fecha, conSueldo: d.conSueldo, textoConducta: d.conducta }) : Relieve.vacio('certificados', 'Elige un trabajador para ver el certificado.');
         ajustarPrevia(U.$('#certPrev', cont));
         return { d: d, k: k };
       };
@@ -1970,7 +1970,7 @@
     var elegidas = function (id) { return mesesDe(id).filter(function (p) { return marcados.indexOf(p.id) >= 0; }); };
     var pintar = function () {
       var id = leerForm(U.$('#fBol', cont)).emp, k = D.empleado(id), caja = U.$('#bolMeses', cont), pv = U.$('#bolPrev', cont);
-      if (!k) { caja.innerHTML = ''; pv.innerHTML = '<p class="suave" style="padding:20px;text-align:center">Elige un trabajador para ver sus boletas.</p>'; return; }
+      if (!k) { caja.innerHTML = ''; pv.innerHTML = Relieve.vacio('finiquitos', 'Elige un trabajador para ver sus boletas.'); Relieve.dibujar(pv); return; }
       var meses = mesesDe(id);
       if (!meses.length) { caja.innerHTML = '<div class="alerta aviso"><span>Esta persona todavía no está en ninguna planilla.</span></div>'; pv.innerHTML = ''; return; }
       if (marcados === null) marcados = [meses[0].id];
