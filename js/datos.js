@@ -48,6 +48,7 @@
       empresas: [],
       empleados: [],
       planillas: [],
+      aguinaldos: [], // aguinaldos cerrados (versión 40): foto del cálculo que ya no cambia
       empresaActiva: null,
       tema: 'auto'
     };
@@ -106,7 +107,7 @@
   function desdeNube(nube) {
     var aj = (nube.ajustes || [])[0] || {};
     var pref = { tema: estado.tema, menuMini: estado.menuMini, empresaActiva: estado.empresaActiva };
-    estado = normalizar({ config: aj.config, empresas: nube.empresas || [], empleados: nube.empleados || [], planillas: nube.planillas || [] });
+    estado = normalizar({ config: aj.config, empresas: nube.empresas || [], empleados: nube.empleados || [], planillas: nube.planillas || [], aguinaldos: nube.aguinaldos || [] });
     Object.assign(estado, pref);
     if (!D.empresa(estado.empresaActiva)) estado.empresaActiva = estado.empresas[0] ? estado.empresas[0].id : null;
     limpiarBancoMercantil();
@@ -185,6 +186,7 @@
       estado.empresas = estado.empresas.filter(function (e) { return e.id !== id; });
       estado.empleados = estado.empleados.filter(function (e) { return e.empresaId !== id; });
       estado.planillas = estado.planillas.filter(function (p) { return p.empresaId !== id; });
+      estado.aguinaldos = (estado.aguinaldos || []).filter(function (p) { return p.empresaId !== id; });
       if (estado.empresaActiva === id) estado.empresaActiva = estado.empresas[0] ? estado.empresas[0].id : null;
       guardar();
     },
@@ -210,6 +212,24 @@
     },
     eliminarEmpleado: function (id) {
       estado.empleados = estado.empleados.filter(function (e) { return e.id !== id; });
+      guardar();
+    },
+
+    /* ---------- Aguinaldos cerrados (versión 40) ---------- */
+    aguinaldosCerrados: function (empresaId, anio) {
+      return (estado.aguinaldos || []).filter(function (x) { return x.empresaId === empresaId && (!anio || x.anio === anio); })
+        .sort(function (a, b) { return String(a.cerradoEn).localeCompare(String(b.cerradoEn)); });
+    },
+    aguinaldoCerrado: function (id) { return (estado.aguinaldos || []).find(function (x) { return x.id === id; }) || null; },
+    guardarAguinaldo: function (x) {
+      estado.aguinaldos = estado.aguinaldos || [];
+      if (!x.id) x.id = U.id();
+      var i = estado.aguinaldos.findIndex(function (y) { return y.id === x.id; });
+      if (i >= 0) estado.aguinaldos[i] = x; else estado.aguinaldos.push(x);
+      guardar(); return x;
+    },
+    eliminarAguinaldo: function (id) {
+      estado.aguinaldos = (estado.aguinaldos || []).filter(function (x) { return x.id !== id; });
       guardar();
     },
 

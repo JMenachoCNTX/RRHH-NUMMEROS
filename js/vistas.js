@@ -1560,6 +1560,7 @@
      AGUINALDOS
      ========================================================= */
   var anioAg = null, aguiMano = {}, aguiPago = {}, provGrupo = '';
+  var agVer = {}, agGrupoCalc = ''; // cálculo que se ve (vacío = abierto, o id de uno cerrado) y grupo elegido (versión 40)
   /* ---------- Aguinaldos → subpestaña «Sueldos y provisión» (versión 29) ----------
      Por persona del año (activas y retiradas, de las planillas + personal activo): 12 columnas de total ganado y 12 de provisión
      8,33 %. Diciembre sin planilla: para los ACTIVOS se llena con el promedio sep–oct–nov (el mismo del aguinaldo) y su provisión
@@ -1656,8 +1657,14 @@
     var unirPest = function () { U.$$('[data-agp]', cont).forEach(function (b) { b.onclick = function () { agPest = b.dataset.agp; V.aguinaldos(cont); }; }); };
     if (agPest === 'det') { aguiDetalle(cont, emp, pestHtml); unirPest(); return; }
     var clave = emp.id + '-' + anioAg, hoyI = U.hoyIso();
-    var pago = aguiPago[clave] = aguiPago[clave] || {
-      fecha: hoyI >= anioAg + '-12-01' && hoyI <= anioAg + '-12-20' ? hoyI : anioAg + '-12-18', glosa: 'Aguinaldo ' + anioAg };
+    /* Aguinaldos cerrados (versión 40): una foto del cálculo que ya no cambia. Por defecto se ve el último cerrado. */
+    var cerrados = D.aguinaldosCerrados(emp.id, anioAg);
+    if (agVer[clave] === undefined) agVer[clave] = cerrados.length ? cerrados[cerrados.length - 1].id : '';
+    var cer = agVer[clave] ? D.aguinaldoCerrado(agVer[clave]) : null;
+    if (!cer) agVer[clave] = '';
+    var pago = cer ? (aguiPago['c-' + cer.id] = aguiPago['c-' + cer.id] || { fecha: cer.fechaPago || '', glosa: cer.glosa || ('Aguinaldo ' + anioAg) }) :
+      (aguiPago[clave] = aguiPago[clave] || {
+      fecha: hoyI >= anioAg + '-12-01' && hoyI <= anioAg + '-12-20' ? hoyI : anioAg + '-12-18', glosa: 'Aguinaldo ' + anioAg });
     /* Solo personal ACTIVO al 31 de diciembre: quien se retiró cobra su aguinaldo en el finiquito */
     var fin = new Date(anioAg, 11, 31);
     var lista = D.empleados().filter(function (k) {
@@ -1667,7 +1674,7 @@
       return ing && ing <= fin;
     }).sort(function (a, b) { return U.nombreCompleto(a).localeCompare(U.nombreCompleto(b), 'es'); });
     var calcular = function (f) { f.a = Calc.calcularAguinaldo(f.emp, anioAg, f.base, anioAg + '-12-31'); };
-    var filas = lista.map(function (k) {
+    var filas = cer ? cer.filas.map(function (x) { return { emp: x.emp, meses: x.meses.slice(), base: x.meses.slice(), manual: !!x.manual, a: x.a }; }) : lista.map(function (k) {
       var meses = [9, 10, 11].map(function (m) { return D.totalGanadoMes(k.id, anioAg, m); });
       var sinPlanilla = !meses.some(function (v) { return v > 0; });
       var base = sinPlanilla ? [0, 0, Calc.num(k.sueldoBasico)] : meses.slice();
@@ -1676,12 +1683,16 @@
       var f = { emp: k, meses: meses, base: base, manual: !!mano || sinPlanilla };
       calcular(f); return f;
     });
-    var suma = function () { return filas.reduce(function (s, f) { return s + f.a.aguinaldo; }, 0); };
-    var conDerecho = function () { return filas.filter(function (f) { return f.a.aguinaldo > 0; }).length; };
+    var grupoDe = function (k) { return String(k.grupo || '').trim() || 'Sin grupo'; };
+    var gruposCalc = [];
+    filas.forEach(function (f) { var g = grupoDe(f.emp); if (gruposCalc.indexOf(g) < 0) gruposCalc.push(g); });
+    gruposCalc.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
+    if (agGrupoCalc && gruposCalc.indexOf(agGrupoCalc) < 0) agGrupoCalc = '';
+    var enGrupo = function (f) { return !agGrupoCalc || grupoDe(f.emp) === agGrupoCalc; };
     /* Pie: subtotal por grupo (si hay grupos) y total, igual que en Planilla del mes */
     /* Filas en el orden y con el filtro de la pantalla (las descargas y el pie salen así) */
     var enPantalla = function (todasLasFilas) {
-      var t = U.$('#tAg', cont); if (!t || todasLasFilas) return filas;
+      var t = U.$('#tAg', cont); if (!t || todasLasFilas) return filas.filter(enGrupo);
       return U.$$('tbody tr[data-i]', t).filter(function (tr) { return !tr.hidden; }).map(function (tr) { return filas[+tr.dataset.i]; });
     };
     var pieAg = function (inicial) {
@@ -1708,6 +1719,18 @@
       '<div class="alerta" style="margin-bottom:14px"><span>Solo personal <b>activo</b> (quien se retiró cobra su aguinaldo en el finiquito). Los meses salen de las planillas guardadas; si falta alguna, puedes escribir el monto a mano. ' +
       '<b>Plazos ' + anioAg + ':</b> pagar hasta el 20/12 (si no, se paga doble) y presentar la planilla en la OVT del Ministerio hasta el 30/12.</span></div>' +
       '<div class="tarjeta" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">' +
+      '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Cálculo <select id="agVer" style="width:300px"><option value="">Abierto (se actualiza con las planillas)</option>' +
+      cerrados.map(function (c) { return '<option value="' + e(c.id) + '"' + (cer && cer.id === c.id ? ' selected' : '') + '>' + e(c.nombre) + ' · cerrado el ' + U.fecha(String(c.cerradoEn).slice(0, 10)) + '</option>'; }).join('') + '</select></label>' +
+      (gruposCalc.length > 1 || (gruposCalc[0] && gruposCalc[0] !== 'Sin grupo') ? '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Grupo <select id="agGrCalc" style="width:170px"><option value="">Todos los grupos</option>' +
+        gruposCalc.map(function (g) { return '<option value="' + e(g) + '"' + (g === agGrupoCalc ? ' selected' : '') + '>Solo ' + e(g) + '</option>'; }).join('') + '</select></label>' : '') +
+      '<span style="flex:1"></span>' +
+      (cer ? '<button class="btn" id="agReabrir">' + ic('editar') + 'Reabrir</button>' : '<button class="btn btn-primario" id="agCerrar">' + ic('candado') + 'Cerrar aguinaldo</button>') + '</div>' +
+      (cer ? '<div class="alerta ok" style="margin-bottom:14px"><span><b>' + e(cer.nombre) + ' — cerrado</b> el ' + U.fecha(String(cer.cerradoEn).slice(0, 10)) + (cer.cerradoPor ? ' por ' + e(cer.cerradoPor) : '') +
+        '. Ya no cambia aunque edites planillas o personal: los archivos salen con estos montos y con el banco y la cuenta que cada persona tenía ese día. ' +
+        'Para corregir algo, pulsa <b>Reabrir</b>; para otro cálculo sin tocar este, elige «Abierto» arriba.</span></div>' : '') +
+      (agGrupoCalc ? '<div class="alerta" style="margin-bottom:14px"><span>Se ve solo el grupo <b>' + e(agGrupoCalc) + '</b>: la tabla y TODOS los archivos salen solo con este grupo. ' +
+        '<button type="button" class="btn btn-sm" id="agTodosGr">Ver todos los grupos</button></span></div>' : '') +
+      '<div class="tarjeta" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">' +
       '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Fecha de pago <input type="date" id="agFecha" value="' + e(pago.fecha) + '" style="width:160px"></label>' +
       '<label class="campo" style="flex-direction:row;align-items:center;gap:8px">Glosa <input id="agGlosa" value="' + e(pago.glosa) + '" style="width:200px"></label>' +
       '<span style="flex:1"></span>' +
@@ -1723,15 +1746,26 @@
       '<button class="btn" id="agProvXls">' + ic('excel') + 'Excel</button><button class="btn btn-primario" id="agProvPdf">' + ic('imprimir') + 'Reporte PDF</button>' +
       '<div id="agProvRes" style="flex-basis:100%"></div></div>' +
       '<div class="tabla-caja"><table class="tabla" id="tAg" data-filtro-total><thead><tr><th class="fija">Trabajador</th><th>Grupo</th><th>Ingreso</th><th class="num">Septiembre</th><th class="num">Octubre</th><th class="num">Noviembre</th><th class="num">Promedio</th><th class="num">Meses</th><th class="num">Días</th><th class="num destacado">Aguinaldo</th></tr></thead><tbody>' +
-      (filas.length ? filas.map(function (f, i) {
+      (filas.some(enGrupo) ? filas.map(function (f, i) {
+        if (!enGrupo(f)) return '';
         return '<tr data-i="' + i + '"><td class="nombre fija">' + e(U.nombreCompleto(f.emp)) + '</td><td>' + e(f.emp.grupo || '') + '</td><td>' + U.fecha(f.emp.fechaIngreso) + '</td>' +
-          f.base.map(function (v, j) { return '<td class="num"><input data-m="' + j + '" value="' + (v ? Calc.r2(v) : '') + '" placeholder="0" style="width:96px"></td>'; }).join('') +
+          f.base.map(function (v, j) { return cer ? '<td class="num">' + (v ? bs(v) : '<span class="suave">—</span>') + '</td>' : '<td class="num"><input data-m="' + j + '" value="' + (v ? Calc.r2(v) : '') + '" placeholder="0" style="width:96px"></td>'; }).join('') +
           '<td class="num" data-o="p">' + bs(f.a.promedio) + '</td><td class="num" data-o="m">' + f.a.meses + '</td><td class="num" data-o="d">' + f.a.dias + '</td><td class="num destacado" data-o="a">' + celdaAg(f) + '</td></tr>';
-      }).join('') : '<tr><td colspan="10" class="suave">No hay personal activo en esta empresa.</td></tr>') +
+      }).join('') : '<tr><td colspan="10" class="suave">' + (filas.length ? 'No hay personas en este grupo.' : 'No hay personal activo en esta empresa.') + '</td></tr>') +
       '</tbody><tfoot id="agPie">' + pieAg(true) + '</tfoot></table></div>';
     cont.innerHTML = pestHtml + h; unirPest();
     U.$('#anioAg', cont).onchange = function (ev) { anioAg = +ev.target.value; V.aguinaldos(cont); };
     U.$('#tAg', cont).addEventListener('tabla-filtrada', function () { U.$('#agPie', cont).innerHTML = pieAg(); });
+    U.$('#agVer', cont).onchange = function (ev) { agVer[clave] = ev.target.value; V.aguinaldos(cont); };
+    var sgc = U.$('#agGrCalc', cont); if (sgc) sgc.onchange = function () { agGrupoCalc = sgc.value; V.aguinaldos(cont); };
+    var btg = U.$('#agTodosGr', cont); if (btg) btg.onclick = function () { agGrupoCalc = ''; V.aguinaldos(cont); };
+    var bce = U.$('#agCerrar', cont); if (bce) bce.onclick = function () { cerrarAguinaldo(emp, anioAg, filas, pago, cerrados, function (rec) { agVer[clave] = rec.id; V.aguinaldos(cont); }); };
+    var bre = U.$('#agReabrir', cont); if (bre) bre.onclick = function () {
+      U.confirmar('Reabrir aguinaldo', 'Se quita el cierre «' + cer.nombre + '» y vuelves al cálculo abierto, que se actualiza con las planillas y el personal. Los montos escritos a mano se conservan. ¿Reabrir?', 'Sí, reabrir', function () {
+        cer.filas.forEach(function (x) { if (x.manual && x.emp && x.emp.id) aguiMano[anioAg + '-' + x.emp.id] = x.meses.slice(); });
+        D.eliminarAguinaldo(cer.id); agVer[clave] = ''; U.aviso('Aguinaldo reabierto'); V.aguinaldos(cont);
+      }, true);
+    };
     U.$('#agFecha', cont).onchange = function (ev) { pago.fecha = ev.target.value; };
     U.$('#agGlosa', cont).onchange = function (ev) { pago.glosa = ev.target.value; };
     U.$$('tbody input', cont).forEach(function (inp) {
@@ -1749,9 +1783,11 @@
     var todas = function () { return enPantalla().map(function (f) { return { emp: f.emp, meses: f.base, a: f.a, manual: f.manual }; }); };
     var conMonto = function () { return todas().filter(function (f) { return f.a.aguinaldo > 0; }); };
     var hayAlgo = function () { if (conMonto().length) return true; U.aviso('No hay aguinaldos para pagar'); return false; };
-    U.$('#agPdf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.aguinaldos(emp, anioAg, conMonto()), true, X.nombreDoc(X.NOMBRES.aguinaldos + ' ' + anioAg, emp, null)); };
-    U.$('#agInf', cont).onclick = function () { if (hayAlgo()) Doc.imprimir(Doc.informeAguinaldos(emp, anioAg, todas(), pago.fecha), false, X.nombreDoc(X.NOMBRES.aguinaldosInforme + ' ' + anioAg, emp, null)); };
-    U.$('#agXls', cont).onclick = function () { if (hayAlgo()) { X.aguinaldos(emp, anioAg, conMonto()); U.aviso('Archivo descargado'); } };
+    /* Con un grupo elegido, los archivos llevan « - Yango» en el nombre y «| Grupo Yango» en la barra (igual que Generar archivos) */
+    var conGr = function (fn) { return function () { X.grupoActivo = agGrupoCalc; try { return fn.apply(this, arguments); } finally { X.grupoActivo = ''; } }; };
+    U.$('#agPdf', cont).onclick = conGr(function () { if (hayAlgo()) Doc.imprimir(Doc.aguinaldos(emp, anioAg, conMonto()), true, X.nombreDoc(X.NOMBRES.aguinaldos + ' ' + anioAg, emp, null)); });
+    U.$('#agInf', cont).onclick = conGr(function () { if (hayAlgo()) Doc.imprimir(Doc.informeAguinaldos(emp, anioAg, todas(), pago.fecha), false, X.nombreDoc(X.NOMBRES.aguinaldosInforme + ' ' + anioAg, emp, null)); });
+    U.$('#agXls', cont).onclick = conGr(function () { if (hayAlgo()) { X.aguinaldos(emp, anioAg, conMonto()); U.aviso('Archivo descargado'); } });
     var provDatos = function () { return provCache; };
     var pintarProv = function () {
       var g = provGrupo, R = Doc.resumenProvision(provCache, g), MES = Calc.MESES;
@@ -1786,14 +1822,54 @@
       Doc.imprimir(Doc.provisionAguinaldos(emp, provDatos(), g), true, X.nombreDoc(X.NOMBRES.provision + ' ' + anioAg + (g ? ' ' + g : ''), emp, null));
     };
     U.$('#agProvXls', cont).onclick = function () { X.provisionAguinaldos(emp, provDatos(), provGrupo); U.aviso('Archivo descargado'); };
-    U.$('#agBanco', cont).onclick = function () {
+    U.$('#agBanco', cont).onclick = conGr(function () {
       if (!hayAlgo()) return;
       if (!pago.fecha) { U.aviso('Elige la fecha de pago'); return; }
       var faltan = X.bancoAguinaldos(emp, anioAg, conMonto(), pago.fecha, pago.glosa || ('Aguinaldo ' + anioAg));
       if (faltan && faltan.length) U.modal('Archivo descargado, pero revisa', '<div class="alerta aviso"><span>A estas personas les falta el banco o la cuenta: <b>' + e(faltan.join(', ')) + '</b>. Complétalo en Personal y vuelve a descargar.</span></div>');
       else U.aviso('Archivo descargado');
-    };
+    });
   };
+
+  /* Cerrar el aguinaldo (versión 40): guarda una foto de TODAS las personas del cálculo (sin importar el grupo o filtro),
+     con sus datos de ese día (banco, cuenta, grupo) y los montos. Se guarda en la colección «aguinaldos». */
+  function cerrarAguinaldo(emp, anio, filas, pago, cerrados, listo) {
+    if (!filas.some(function (f) { return f.a.aguinaldo > 0; })) { U.aviso('No hay aguinaldos para cerrar'); return; }
+    var r2 = Calc.r2, g = {}, nombres = [], total = 0, n = 0;
+    filas.forEach(function (f) {
+      if (!(f.a.aguinaldo > 0)) return;
+      var k = String(f.emp.grupo || '').trim() || 'Sin grupo';
+      if (!g[k]) { g[k] = { n: 0, t: 0 }; nombres.push(k); }
+      g[k].n++; g[k].t = r2(g[k].t + f.a.aguinaldo); total = r2(total + f.a.aguinaldo); n++;
+    });
+    nombres.sort(function (a, b) { return a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b, 'es'); });
+    var aMano = filas.filter(function (f) { return f.manual; }).length;
+    var nombreDef = 'Aguinaldo ' + anio + (cerrados.length ? ' (cálculo ' + (cerrados.length + 1) + ')' : '');
+    var html = '<p>Se guarda el cálculo de <b>todas las personas</b> (todos los grupos) tal como está ahora. Después ya no cambia aunque edites planillas o personal, ' +
+      'y los archivos salen con estos montos. Si hace falta, se puede reabrir.</p>' +
+      '<label class="campo">Nombre del cálculo <input id="agNom" value="' + e(nombreDef) + '"></label>' +
+      '<div class="tabla-caja"><table class="tabla" data-sin-filtro data-sin-numero data-sin-total><thead><tr><th>Grupo</th><th class="num">Personas</th><th class="num">Aguinaldo</th></tr></thead><tbody>' +
+      nombres.map(function (k) { return '<tr><td>' + e(k) + '</td><td class="num">' + g[k].n + '</td><td class="num">' + bs(g[k].t) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>TOTAL</td><td class="num">' + n + '</td><td class="num">' + bs(total) + '</td></tr></tfoot></table></div>' +
+      (aMano ? '<div class="alerta aviso"><span>' + aMano + (aMano === 1 ? ' persona tiene' : ' personas tienen') + ' montos escritos a mano o sin planilla (se usó el sueldo básico). Revísalos antes de cerrar.</span></div>' : '');
+    U.modal('Cerrar aguinaldo ' + anio, html, [
+      { texto: 'Volver a revisar', clase: 'btn btn-fantasma' },
+      { texto: 'Sí, cerrar', clase: 'btn btn-primario', accion: function (fondo) {
+        var nom = String(U.$('#agNom', fondo).value || '').trim() || nombreDef;
+        var u = (window.N && N.usuario && N.usuario()) || {};
+        var rec = D.guardarAguinaldo({
+          empresaId: emp.id, anio: anio, nombre: nom, cerradoEn: new Date().toISOString(), cerradoPor: u.email || '',
+          fechaPago: pago.fecha || '', glosa: pago.glosa || '', total: total, personas: n,
+          filas: filas.map(function (f) {
+            var k = JSON.parse(JSON.stringify(f.emp)); delete k.documentos; delete k.notas;
+            return { emp: k, meses: f.base.slice(), manual: !!f.manual, a: JSON.parse(JSON.stringify(f.a)) };
+          })
+        });
+        U.aviso('Aguinaldo cerrado: ' + nom);
+        listo(rec);
+      } }
+    ], { ancho: false });
+  }
 
   /* =========================================================
      CERTIFICADOS DE TRABAJO

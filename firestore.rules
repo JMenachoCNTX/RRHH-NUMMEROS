@@ -39,5 +39,7 @@ service cloud.firestore {
     match /empleados/{id} { allow read: if lee(); allow write: if escribe(); }
     match /planillas/{id} { allow read: if lee(); allow write: if escribe(); }
     match /ajustes/{id}   { allow read: if lee(); allow write: if escribe(); }
+    // Aguinaldos cerrados (versión 40): foto del cálculo que ya no cambia
+    match /aguinaldos/{id} { allow read: if lee(); allow write: if escribe(); }
   }
 }

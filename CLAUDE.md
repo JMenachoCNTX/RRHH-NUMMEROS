@@ -53,7 +53,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 39, desde el 15/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 40, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -182,4 +182,11 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - **Versión 38**: en «Sueldos y provisión» cada mes tiene 2 columnas (título del mes arriba, «Total ganado | Prov.» abajo) y los retirados van
   en rojo (`tr.fila-retirada`); el Excel `X.sueldosProvision` sigue el mismo orden (meses combinados, SUMA salteada). Versión 39: sin planilla de diciembre, su título dice «Prom. (Sep, Oct, Nov)» (pantalla y Excel). `hojasCab` en `vistas.js` deja
   ordenar/filtrar tablas con 2 filas de títulos (arriba solo rowspan o colspan).
+- **Aguinaldos cerrados** (versión 40): botón «Cerrar aguinaldo» (`cerrarAguinaldo` en `vistas.js`) guarda una foto de TODAS las personas del cálculo
+  (copia del trabajador sin `documentos`/`notas`, meses usados, resultado `a`, fecha de pago y glosa) en la colección **`aguinaldos`** de Firestore
+  (`D.aguinaldosCerrados/aguinaldoCerrado/guardarAguinaldo/eliminarAguinaldo`; regla propia en `firestore.rules`). Selector «Cálculo»: Abierto o
+  cada cerrado (por defecto el último cerrado; `agVer`). Cerrado = sin casillas, archivos con los datos guardados (también banco/cuenta). «Reabrir» borra
+  el cierre y pasa los montos a mano a `aguiMano`. Se pueden tener varios cerrados por año (otro cálculo sin tocar el primero).
+  Selector de grupo (`agGrupoCalc`): filtra tabla, pie y TODOS los archivos, con `X.grupoActivo` (nombre « - Yango» y barra «| Grupo Yango»).
+  Si la colección no se puede leer (reglas viejas), `nube.js` sigue sin ella.
 - `.contenido` sin ancho máximo (usa toda la pantalla) desde la versión 22. Verificado con el finiquito real (3.780 × 8/12 = 2.520).

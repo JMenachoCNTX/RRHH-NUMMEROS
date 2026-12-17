@@ -24,7 +24,7 @@
   };
   var PUENTE_PANEL = 'https://script.google.com/macros/s/AKfycbz5vQn78Hmcw_NwIIg0c33WEsmrXrYRgARwlmrJqOjM_h-yz-whXbAeoaqWCdI_3TqK2A/exec';
   var DUENO = 'info@contaxbolivia.com';           // administrador principal (igual que en firestore.rules)
-  var COLECCIONES = ['empresas', 'empleados', 'planillas', 'ajustes'];
+  var COLECCIONES = ['empresas', 'empleados', 'planillas', 'ajustes', 'aguinaldos']; // aguinaldos: cálculos cerrados (versión 40)
   var LIMITE = 900 * 1024;                          // Firestore admite hasta 1 MB por documento
 
   var db = null, auth = null, usuario = null, esAdmin = false;
@@ -177,6 +177,12 @@
         }
       }, function (err) {
         console.error(err);
+        /* Los aguinaldos cerrados son opcionales: si no se pueden leer, el resto del sistema sigue funcionando */
+        if (col === 'aguinaldos') {
+          datos[col] = []; recibidas[col] = true;
+          if (!listo && COLECCIONES.every(function (c) { return recibidas[c]; })) { listo = true; quitarAcceso(); actualizarIndicador(); alListo(datos); }
+          return;
+        }
         if (err && err.code === 'permission-denied') { detener(); mostrarNoAutorizado(usuario && usuario.email); }
         else estadoNube('error', 'Error de conexión con la nube');
       });
@@ -191,6 +197,7 @@
     (estado.empresas || []).forEach(function (x) { if (x && x.id) m['empresas/' + x.id] = x; });
     (estado.empleados || []).forEach(function (x) { if (x && x.id) m['empleados/' + x.id] = x; });
     (estado.planillas || []).forEach(function (x) { if (x && x.id) m['planillas/' + x.id] = x; });
+    (estado.aguinaldos || []).forEach(function (x) { if (x && x.id) m['aguinaldos/' + x.id] = x; });
     m['ajustes/general'] = { config: estado.config };
     return m;
   }

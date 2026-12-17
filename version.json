@@ -1,7 +1,8 @@
 {
-  "version": "39",
-  "fecha": "15/12/2026",
+  "version": "40",
+  "fecha": "17/12/2026",
   "novedades": [
-    "Sueldos y provisión: mientras diciembre no tenga planilla, su columna dice «Prom. (Sep, Oct, Nov)» en vez de «Total ganado» (también en el Excel)."
+    "Aguinaldos: botón «Cerrar aguinaldo» para guardar el cálculo y que ya no cambie; se puede reabrir o hacer otro cálculo aparte.",
+    "Aguinaldos: selector de grupo («Solo Yango», «Solo Junkers»…) para la tabla y todos los archivos."
   ]
 }
