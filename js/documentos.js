@@ -355,6 +355,20 @@
   };
   Doc.fechaLarga = fechaCert;
 
+  /* ---------- Tabla simple con firmas (vacaciones, anticipos, prima, retroactivo — versión 43)
+     cab: [{ t, n (número), firma }], filas: [[...]], total: [...] o null */
+  Doc.tablaSimple = function (empresa, tituloCorto, tit, sub, cab, filas, total, opc) {
+    opc = opc || {};
+    var celda = function (v, c) { return c.firma ? '<td class="dn-col-firma"></td>' : '<td' + (c.n ? ' class="n"' : '') + '>' + (c.n && typeof v === 'number' ? bs(v) : e(v === undefined || v === null ? '' : v)) + '</td>'; };
+    var html = encabezado(empresa, tituloCorto, opc.periodo || '') + titulo(tit, sub) +
+      '<table class="dn-t dn-mini' + (cab.some(function (c) { return c.firma; }) ? ' dn-con-firma' : '') + '"><thead><tr><th>Nro</th>' + cab.map(function (c) { return '<th' + (c.firma ? ' class="dn-col-firma"' : '') + '>' + e(c.t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      filas.map(function (f, i) { return '<tr><td class="c">' + (i + 1) + '</td>' + f.map(function (v, j) { return celda(v, cab[j]); }).join('') + '</tr>'; }).join('') + '</tbody>' +
+      (total ? '<tfoot><tr><td></td>' + total.map(function (v, j) { return '<td' + (cab[j].n ? ' class="n"' : '') + '>' + (typeof v === 'number' ? bs(v) : e(v || '')) + '</td>'; }).join('') + '</tr></tfoot>' : '') + '</table>' +
+      (opc.nota ? '<p class="dn-glosa">' + opc.nota + '</p>' : '') +
+      '<div class="dn-firmas">' + firmaRepresentante(empresa) + (opc.elaborado ? firmaElaborado(empresa) : '') + '</div>';
+    return hoja(html, { horizontal: !!opc.horizontal });
+  };
+
   /* ---------- Asiento contable de la planilla ---------- */
   Doc.asientoLineas = function (calc) {
     var t = calc.totales;

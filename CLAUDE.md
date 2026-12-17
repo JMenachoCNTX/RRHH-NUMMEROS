@@ -21,7 +21,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - `js/datos.js` — almacenamiento, empresas, personal, planillas, respaldos.
 - `js/vistas.js` — todas las pantallas. `js/app.js` — navegación (rutas `#/...`).
 - `js/documentos.js` — documentos para imprimir/PDF. `js/exportar.js` — archivos Excel/TXT.
-- `js/tramites.js` — trámites del personal (Finiquitos v41, Cartas y documentos v42); usa los ayudantes `V._h` de `vistas.js`.
+- `js/tramites.js` — trámites del personal (Finiquitos v41, Cartas y documentos v42, Vacaciones y más v43); usa los ayudantes `V._h` de `vistas.js`.
 - `js/importar.js` (importar Excel), `js/visor.js` (botón «Ver»), `js/util.js`.
 - `vendor/xlsx-js-style.min.js` — librería Excel. `css/estilos.css`. `manifest.webmanifest` (app instalable).
 - `assets/` — logos NUMMEROS/CONTAX, fotos de campaña (`assets/fotos/`), fuentes e íconos.
@@ -54,7 +54,7 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - Commits: frases en español que describen el cambio.
 - **Aviso de versión nueva** (`js/version.js` + `version.json`): cada 5 min (y al volver a la pestaña) el sistema lee
   `version.json`; si difiere de `VERSION` muestra un aviso con las novedades y «Actualizar ahora».
-  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 42, desde el 17/12/2026) y poner el MISMO número en:
+  **En CADA publicación** subir el número de versión de 1 en 1 (va en la 43, desde el 17/12/2026) y poner el MISMO número en:
   `VERSION` de `js/version.js`, `version` de `version.json` y todos los `?v=` de `index.html`; y escribir en `novedades`
   1 a 3 frases simples de lo nuevo. Se ve como «Versión 5» en el menú, la pantalla de ingreso y Configuración
   (botón «Buscar actualizaciones»).
@@ -212,3 +212,15 @@ cuyo logo está en `assets/empresas/` y se asigna solo. Admite varias empresas.
 - El texto se genera solo y se puede corregir en la casilla (`d.textoManual`; `**negrita**`, línea en blanco = párrafo; botón «Volver al texto automático»).
 - Al imprimir se guarda en `empleado.cartas = [{ id, tipo, fecha, numero, datos, resumen, guardadoEn, guardadoPor }]` (sin colección nueva).
   Memorándum: número correlativo por empresa y año (`numeroMemo`, CITE «RRHH/MEM N° 001/2026»). Tabla «Documentos emitidos» con «Abrir».
+
+## Vacaciones y más (versión 43)
+- Pantalla «Vacaciones y más» (`V.control` en `js/tramites.js`, ruta `#/control/{vac|ant|prima|retro}`), 4 pestañas:
+  - **Vacaciones**: ganados por años cumplidos (años 1–5 = 15, 6–10 = 20, 11+ = 30 días hábiles), tomados = cartas «vacacion» guardadas
+    (días hábiles lun–vie), «Ya gozados antes» = `empleado.vacAjuste` (días tomados antes del sistema). Proporcional del año en curso aparte. PDF/Excel.
+  - **Anticipos en cuotas**: lista las cartas «anticipo»; `datos.pagadas` (cuotas descontadas) se edita aquí; saldo y aviso de cuotas del próximo mes.
+    No toca la planilla: la cuota se escribe a mano en «Anticipos» de la Planilla del mes.
+  - **Prima anual**: personas con 90 días o más en la gestión, base = promedio sep–nov (o básico) × tiempo; tope 25 % de la utilidad neta
+    (si se pasa, prorrateo). PDF con firmas (`Doc.tablaSimple`) y Excel. Estado en memoria (`V.control._prima`).
+  - **Retroactivo**: % × (salario ganado + horas extra opcional) de cada planilla del rango; descuenta solo Gestora laboral. PDF/Excel.
+    Botón «Subir el sueldo básico en Personal» (confirma con tabla antes/después; no toca planillas cerradas).
+- `Doc.tablaSimple(empresa, tituloCorto, titulo, sub, cab, filas, total, opc)`: tabla genérica con firma de la representante.

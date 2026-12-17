@@ -1,8 +1,8 @@
 {
-  "version": "42",
+  "version": "43",
   "fecha": "17/12/2026",
   "novedades": [
-    "Nueva pantalla «Cartas y documentos»: renuncia, aceptación de renuncia, carta de retiro, memorándum, pago a un tercero, vacación, anticipo, incremento salarial y constancia de no adeudo.",
-    "El texto se arma solo con los datos del trabajador y se puede corregir antes de imprimir. Cada documento queda en el historial (los memorándums se numeran solos)."
+    "Nueva pantalla «Vacaciones y más»: saldo de vacaciones de cada persona, anticipos en cuotas con su saldo, prima anual (tope 25 % de la utilidad) y retroactivo por incremento salarial.",
+    "La prima y el retroactivo salen en planilla con firmas (PDF) y Excel; el retroactivo puede subir el sueldo básico de todos en Personal."
   ]
 }

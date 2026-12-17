@@ -684,7 +684,7 @@ body.sin-sesion .app { visibility: hidden; }
 
 /* Versión 31 · Usuarios del Panel con «Solo lectura» (auditoría): se ocultan los botones que cambian datos.
    Aunque alguien cambie algo en pantalla, no se guarda (js/nube.js) y las reglas de Firestore lo rechazan. */
-body.solo-lectura :is(#finGuardar, #finBorrar, #cartaBorrar, #nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
+body.solo-lectura :is(#finGuardar, #finBorrar, #cartaBorrar, #retroSubir, #nuevaEmp, #btnImportar, #btnNuevo, #crearPl, #reabrir, #limpiarPl, #datosCliente, #agregar, #cerrar, #btnGrupos,
   #bkImp, #subirLocal, #borrarTodo, #agrAcceso, #certEnv, #bolEnv, #pagoEfe, #archCli, #agCerrar, #agReabrir) { display: none !important; }
 .aviso-lectura { background: #8EB69B; color: #051F20; font-size: 13px; padding: 7px 14px; border-radius: 8px; margin: 0 0 12px; }
 

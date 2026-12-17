@@ -496,5 +496,198 @@
   V.cartas.TIPOS = TIPOS;
   V.cartas.diasHabiles = diasHabiles;
 
+  /* =========================================================
+     CONTROL DEL PERSONAL (versión 43): Vacaciones · Anticipos · Prima · Retroactivo
+     ========================================================= */
+  /* Días de vacación ganados por años cumplidos (LGT art. 44): años 1–5 = 15, 6–10 = 20, desde el 11 = 30 */
+  function vacGanados(anios) { var t = 0; for (var j = 1; j <= anios; j++) t += j <= 5 ? 15 : j <= 10 ? 20 : 30; return t; }
+  function diasCarta(c) { var x = c.datos || {}; return vacio(x.dias) ? diasHabiles(x.desde, x.hasta) : Calc.num(x.dias); }
+  function cartasDe(k, tipo) { return (k.cartas || []).filter(function (c) { return c.tipo === tipo; }); }
+  function vacacionesDe(k, alIso) {
+    var t = Calc.tiempoServicio(k.fechaIngreso, alIso);
+    var ganados = vacGanados(t.anios), tomados = cartasDe(k, 'vacacion').reduce(function (s, c) { return s + diasCarta(c); }, 0);
+    var ajuste = Calc.num(k.vacAjuste);
+    var enCurso = t.anios + 1 <= 5 ? 15 : t.anios + 1 <= 10 ? 20 : 30; // días del año que está corriendo
+    return { t: t, diasAnio: enCurso, ganados: ganados, tomados: tomados, ajuste: ajuste,
+      saldo: Calc.r2(ganados - tomados - ajuste), proporcional: Calc.r2(enCurso / 360 * (t.meses * 30 + t.dias)) };
+  }
+  function anticipoDe(c) {
+    var x = c.datos || {}, m = Calc.num(x.monto), n = Math.max(1, Math.round(Calc.num(x.cuotas) || 1)), cuota = Calc.r2(m / n), pag = Math.min(n, Calc.num(x.pagadas));
+    return { monto: m, cuotas: n, cuota: cuota, pagadas: pag, saldo: Calc.r2(Math.max(0, m - cuota * pag)), desde: x.desde || '' };
+  }
+
+  var ctrlPest = 'vac', ctrlVer = 'act';
+  V.control = function (cont, pest) {
+    var emp = D.empresaActiva(); if (!emp) { cont.innerHTML = H.sinEmpresa(); return; }
+    if (pest) ctrlPest = pest;
+    var todos = D.empleados().slice().sort(function (a, b) { return U.nombreCompleto(a).localeCompare(U.nombreCompleto(b), 'es'); });
+    var activos = todos.filter(function (k) { return (k.estado || 'ACTIVO') !== 'RETIRADO'; });
+    var hoyIso = U.hoyIso();
+    var P = [['vac', 'Vacaciones', 'historial'], ['ant', 'Anticipos en cuotas', 'boleta'], ['prima', 'Prima anual', 'aguinaldo'], ['retro', 'Retroactivo', 'grafico']];
+    var h = '<section class="portada" style="background-image:url(assets/fotos/reunion-sala.jpg);min-height:200px"><div class="txt"><span class="kicker">Control del personal</span>' +
+      '<h1 style="font-size:clamp(30px,3.6vw,44px)">Vacaciones, anticipos, prima y retroactivo</h1><p>Lleva el saldo de vacación de cada persona, las cuotas de los anticipos y calcula la prima y el retroactivo.</p></div></section>' +
+      '<div class="pestanas seccion" style="margin-top:18px">' + P.map(function (x) { return '<button data-cp="' + x[0] + '" aria-selected="' + (ctrlPest === x[0]) + '">' + ic(x[2]) + ' ' + x[1] + '</button>'; }).join('') + '</div><div id="ctrlCuerpo"></div>';
+    cont.innerHTML = h;
+    U.$$('[data-cp]', cont).forEach(function (b) { b.onclick = function () { location.hash = '#/control/' + b.dataset.cp; }; });
+    var cu = U.$('#ctrlCuerpo', cont);
+
+    /* ----- Vacaciones ----- */
+    if (ctrlPest === 'vac') {
+      var lista = ctrlVer === 'act' ? activos : todos;
+      var filas = lista.map(function (k) { return { k: k, v: vacacionesDe(k, (k.estado === 'RETIRADO' && k.fechaRetiro) || hoyIso) }; });
+      cu.innerHTML = '<div class="tarjeta"><h3>Saldo de vacaciones</h3><p class="suave peq" style="margin-bottom:12px">Por año cumplido: 1 a 5 años 15 días hábiles, 6 a 10 años 20, desde el año 11, 30 (LGT art. 44). ' +
+        '«Tomados» suma las vacaciones registradas en <a href="#/cartas">Cartas y documentos → Vacación</a>. En «Ya gozados antes» escribe los días que la persona tomó antes de usar el sistema.</p>' +
+        '<div class="acciones" style="margin-bottom:12px"><div class="pestanas" style="margin:0"><button data-ver="act" aria-selected="' + (ctrlVer === 'act') + '">Activos (' + activos.length + ')</button><button data-ver="todos" aria-selected="' + (ctrlVer === 'todos') + '">Todos (' + todos.length + ')</button></div>' +
+        '<button class="btn" id="vacPdf">' + ic('imprimir') + 'PDF</button><button class="btn" id="vacXls">' + ic('excel') + 'Excel</button></div>' +
+        '<div class="tabla-envoltura"><table class="tabla" id="tVac" data-sin-total><thead><tr><th>Trabajador</th><th>Ingreso</th><th>Antigüedad</th><th class="num">Ganados</th><th class="num">Tomados</th><th class="num">Ya gozados antes</th><th class="num">Saldo</th><th class="num">Proporcional del año en curso</th><th></th></tr></thead><tbody>' +
+        filas.map(function (x) {
+          return '<tr' + ((x.k.estado || 'ACTIVO') === 'RETIRADO' ? ' class="fila-retirada"' : '') + '><td><b>' + e(U.nombreCompleto(x.k)) + '</b></td><td>' + U.fecha(x.k.fechaIngreso) + '</td><td>' + x.v.t.anios + ' a ' + x.v.t.meses + ' m</td><td class="num">' + x.v.ganados +
+            '</td><td class="num">' + x.v.tomados + '</td><td class="num"><input class="mini" type="number" step="any" data-aj="' + x.k.id + '" value="' + (x.k.vacAjuste || '') + '" style="width:80px;text-align:right"></td><td class="num"><b>' + x.v.saldo + '</b></td><td class="num">' + String(x.v.proporcional).replace('.', ',') +
+            '</td><td><a class="btn btn-sm" data-vac="' + x.k.id + '" href="#/cartas/' + x.k.id + '">' + ic('mas') + 'Registrar</a></td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      U.$$('[data-ver]', cu).forEach(function (b) { b.onclick = function () { ctrlVer = b.dataset.ver; V.control(cont); }; });
+      U.$$('[data-vac]', cu).forEach(function (a) { a.onclick = function () { V.cartas._tipo = 'vacacion'; }; });
+      U.$$('[data-aj]', cu).forEach(function (i) {
+        i.onchange = function () { var kk = D.empleado(i.dataset.aj); kk.vacAjuste = i.value === '' ? '' : Calc.num(i.value); D.guardarEmpleado(kk); U.aviso('Guardado'); V.control(cont); };
+      });
+      var cabV = [{ t: 'Trabajador' }, { t: 'Ingreso' }, { t: 'Antigüedad' }, { t: 'Ganados', n: 1 }, { t: 'Tomados', n: 1 }, { t: 'Gozados antes', n: 1 }, { t: 'Saldo', n: 1 }, { t: 'Proporcional', n: 1 }];
+      var datosV = function () { return filas.map(function (x) { return [U.nombreCompleto(x.k), U.fecha(x.k.fechaIngreso), x.v.t.anios + ' a ' + x.v.t.meses + ' m', x.v.ganados, x.v.tomados, x.v.ajuste, x.v.saldo, x.v.proporcional]; }); };
+      U.$('#vacPdf', cu).onclick = function () { Doc.imprimir(Doc.tablaSimple(emp, 'Vacaciones', 'Saldo de vacaciones', U.mayus(emp.razonSocial) + ' | al ' + U.fecha(hoyIso) + ' | días hábiles', cabV, datosV(), null, { horizontal: true, periodo: U.fecha(hoyIso) }), true, X.nombreDoc('Saldo de Vacaciones', emp, null)); };
+      U.$('#vacXls', cu).onclick = function () { X.excel(X.nombreDoc('Saldo de Vacaciones', emp, null) + '.xlsx', [{ nombre: 'Vacaciones', filas: [[emp.razonSocial], ['SALDO DE VACACIONES AL ' + U.fecha(hoyIso) + ' (días hábiles)'], [], cabV.map(function (c) { return c.t; })].concat(datosV()), anchos: [32, 12, 12, 10, 10, 12, 10, 12] }]); };
+      return;
+    }
+
+    /* ----- Anticipos en cuotas ----- */
+    if (ctrlPest === 'ant') {
+      var ants = [];
+      todos.forEach(function (k) { cartasDe(k, 'anticipo').forEach(function (c) { ants.push({ k: k, c: c, a: anticipoDe(c) }); }); });
+      ants.sort(function (x, y) { return (x.a.saldo === 0) - (y.a.saldo === 0) || String(y.c.fecha).localeCompare(String(x.c.fecha)); });
+      var pend = ants.filter(function (x) { return x.a.saldo > 0; });
+      cu.innerHTML = '<div class="tarjeta"><h3>Anticipos y préstamos en cuotas</h3><p class="suave peq" style="margin-bottom:12px">Salen de las solicitudes de anticipo de <a href="#/cartas">Cartas y documentos</a>. ' +
+        'Cada mes, escribe la cuota en la columna «Anticipos» de la Planilla del mes y aquí suma 1 en «Cuotas descontadas».</p>' +
+        (pend.length ? '<div class="alerta ok" style="margin-bottom:12px"><span><b>Para descontar en la próxima planilla:</b> ' + pend.map(function (x) { return e(U.nombreCompleto(x.k)) + ' Bs ' + bs(Math.min(x.a.cuota, x.a.saldo)); }).join(' · ') + '</span></div>' : '') +
+        (ants.length ? '<div class="tabla-envoltura"><table class="tabla" data-sin-total><thead><tr><th>Trabajador</th><th>Fecha</th><th class="num">Monto</th><th class="num">Cuotas</th><th class="num">Cuota</th><th>Desde</th><th class="num">Cuotas descontadas</th><th class="num">Saldo</th><th></th></tr></thead><tbody>' +
+          ants.map(function (x) {
+            return '<tr><td><b>' + e(U.nombreCompleto(x.k)) + '</b></td><td>' + U.fecha(x.c.fecha) + '</td><td class="num">' + bs(x.a.monto) + '</td><td class="num">' + x.a.cuotas + '</td><td class="num">' + bs(x.a.cuota) + '</td><td>' + e(x.a.desde) +
+              '</td><td class="num"><input type="number" min="0" max="' + x.a.cuotas + '" step="1" data-pag="' + x.k.id + '|' + x.c.id + '" value="' + x.a.pagadas + '" style="width:70px;text-align:right"></td><td class="num"><b>' + (x.a.saldo ? bs(x.a.saldo) : 'Pagado ✓') + '</b></td>' +
+              '<td><a class="btn btn-sm" href="#/cartas/' + x.k.id + '/' + x.c.id + '">' + ic('ojo') + 'Ver</a></td></tr>';
+          }).join('') + '</tbody></table></div>' : '<p class="suave">No hay anticipos registrados. Créalos en Cartas y documentos → «Anticipo o préstamo».</p>') +
+        '<div class="acciones" style="margin-top:12px"><a class="btn btn-primario" href="#/cartas" id="antNuevo">' + ic('mas') + 'Nuevo anticipo</a></div></div>';
+      U.$('#antNuevo', cu).onclick = function () { V.cartas._tipo = 'anticipo'; };
+      U.$$('[data-pag]', cu).forEach(function (i) {
+        i.onchange = function () {
+          var p2 = i.dataset.pag.split('|'), kk = D.empleado(p2[0]), c = (kk.cartas || []).find(function (z) { return z.id === p2[1]; });
+          c.datos.pagadas = Math.max(0, Math.round(Calc.num(i.value))); D.guardarEmpleado(kk); U.aviso('Guardado'); V.control(cont);
+        };
+      });
+      return;
+    }
+
+    /* ----- Prima anual ----- */
+    if (ctrlPest === 'prima') {
+      var st = V.control._prima = V.control._prima || { anio: new Date().getFullYear() - (new Date().getMonth() < 3 ? 1 : 0), utilidad: '', base: 'prom' };
+      var calcPrima = function () {
+        var ini = st.anio + '-01-01', fin = st.anio + '-12-31', U25 = Calc.num(st.utilidad) * 0.25;
+        var fil = todos.map(function (k) {
+          var ing = k.fechaIngreso || '', ret = k.fechaRetiro || '';
+          if (!ing || ing > fin || (ret && ret < ini)) return null;
+          var t = Calc.tiempoServicio(ing > ini ? ing : ini, ret && ret < fin ? ret : fin);
+          if (t.diasTotales < 90) return null;
+          var meses = Math.min(12, t.anios * 12 + t.meses), dias = t.anios >= 1 ? 0 : t.dias;
+          var vals = [9, 10, 11].map(function (m) { return D.totalGanadoMes(k.id, st.anio, m); }).filter(function (v) { return v > 0; });
+          var base = st.base === 'basico' || !vals.length ? Calc.num(k.sueldoBasico) : Calc.r2(vals.reduce(function (s, v) { return s + v; }, 0) / vals.length);
+          return { k: k, meses: meses, dias: dias, base: base, prima: Calc.r2(base / 12 * meses + base / 360 * dias) };
+        }).filter(Boolean);
+        var tot = fil.reduce(function (s, x) { return s + x.prima; }, 0), factor = U25 > 0 && tot > U25 ? U25 / tot : 1;
+        fil.forEach(function (x) { x.final = Calc.r2(x.prima * factor); });
+        return { fil: fil, tot: Calc.r2(tot), U25: Calc.r2(U25), factor: factor, final: Calc.r2(fil.reduce(function (s, x) { return s + x.final; }, 0)) };
+      };
+      var pintarP = function () {
+        var c = calcPrima();
+        U.$('#primaRes', cu).innerHTML = (Calc.num(st.utilidad) <= 0 ? '<div class="alerta aviso"><span>La prima solo se paga si la empresa tuvo <b>utilidades</b> en la gestión. Escribe la utilidad neta del balance.</span></div>' :
+          '<div class="alerta ' + (c.factor < 1 ? 'aviso' : 'ok') + '"><span>Tope: 25 % de la utilidad = <b>Bs ' + bs(c.U25) + '</b>. Prima de un sueldo para todos = Bs ' + bs(c.tot) + '.' +
+          (c.factor < 1 ? ' Como pasa el tope, se reparte en proporción (' + String(Calc.r2(c.factor * 100)).replace('.', ',') + ' % de un sueldo).' : ' Alcanza para pagar un sueldo completo a todos.') + ' <b>Total a pagar: Bs ' + bs(c.final) + '</b></span></div>') +
+          '<div class="tabla-envoltura" style="margin-top:12px"><table class="tabla" data-sin-total><thead><tr><th>Trabajador</th><th>Ingreso</th><th class="num">Meses</th><th class="num">Días</th><th class="num">Sueldo base</th><th class="num">Prima</th></tr></thead><tbody>' +
+          c.fil.map(function (x) { return '<tr' + ((x.k.estado || 'ACTIVO') === 'RETIRADO' ? ' class="fila-retirada"' : '') + '><td><b>' + e(U.nombreCompleto(x.k)) + '</b></td><td>' + U.fecha(x.k.fechaIngreso) + '</td><td class="num">' + x.meses + '</td><td class="num">' + x.dias + '</td><td class="num">' + bs(x.base) + '</td><td class="num"><b>' + bs(x.final) + '</b></td></tr>'; }).join('') +
+          '</tbody><tfoot><tr><td colspan="5">TOTAL (' + c.fil.length + ' personas)</td><td class="num">' + bs(c.final) + '</td></tr></tfoot></table></div>';
+        return c;
+      };
+      cu.innerHTML = '<div class="tarjeta"><h3>Prima anual</h3><p class="suave peq" style="margin-bottom:12px">Si la empresa tuvo utilidades, paga a cada trabajador con 3 meses o más en la gestión hasta un sueldo, en proporción al tiempo trabajado, ' +
+        'sin pasar el 25 % de la utilidad (LGT art. 57). Se paga después del cierre de la gestión con el balance aprobado. Revísalo con el contador.</p>' +
+        '<form class="form" id="fPrima">' + campo('Gestión', 'anio', st.anio, 'number') + num('Utilidad neta de la gestión (Bs)', 'utilidad', st.utilidad, null) +
+        campo('Sueldo base', 'base', st.base, 'select', { opciones: [['prom', 'Promedio sep–oct–nov (total ganado)'], ['basico', 'Sueldo básico actual']] }) + '</form>' +
+        '<div class="acciones" style="margin:12px 0"><button class="btn" id="primaPdf">' + ic('imprimir') + 'Planilla con firmas (PDF)</button><button class="btn" id="primaXls">' + ic('excel') + 'Excel</button></div><div id="primaRes"></div></div>';
+      U.$('#fPrima', cu).oninput = function () { var f = leerForm(U.$('#fPrima', cu)); st.anio = +f.anio || st.anio; st.utilidad = f.utilidad; st.base = f.base; pintarP(); };
+      pintarP();
+      var cabP = [{ t: 'Trabajador' }, { t: 'C.I.' }, { t: 'Ingreso' }, { t: 'Meses', n: 1 }, { t: 'Días', n: 1 }, { t: 'Sueldo base', n: 1 }, { t: 'Prima', n: 1 }, { t: 'Firma', firma: 1 }];
+      var datosP = function (c) { return c.fil.map(function (x) { return [U.nombreCompleto(x.k), x.k.ci || '', U.fecha(x.k.fechaIngreso), x.meses, x.dias, x.base, x.final, '']; }); };
+      U.$('#primaPdf', cu).onclick = function () { var c = calcPrima(); Doc.imprimir(Doc.tablaSimple(emp, 'Prima anual', 'Planilla de prima anual', U.mayus(emp.razonSocial) + ' | Gestión ' + st.anio + ' | (Bs)', cabP, datosP(c), ['TOTAL', '', '', '', '', '', c.final, ''], { horizontal: true, periodo: 'Gestión ' + st.anio, nota: 'Utilidad neta Bs ' + bs(st.utilidad) + ' · tope 25 % Bs ' + bs(c.U25) + '.' }), true, X.nombreDoc('Planilla de Prima ' + st.anio, emp, null)); };
+      U.$('#primaXls', cu).onclick = function () { var c = calcPrima(); X.excel(X.nombreDoc('Planilla de Prima ' + st.anio, emp, null) + '.xlsx', [{ nombre: 'Prima', filas: [[emp.razonSocial], ['PLANILLA DE PRIMA ANUAL - GESTIÓN ' + st.anio], ['Utilidad neta', Calc.num(st.utilidad), 'Tope 25 %', c.U25], [], cabP.slice(0, 7).map(function (x) { return x.t; })].concat(datosP(c).map(function (f) { return f.slice(0, 7); })).concat([['TOTAL', '', '', '', '', '', c.final]]), anchos: [32, 12, 12, 8, 8, 13, 13] }]); };
+      return;
+    }
+
+    /* ----- Retroactivo por incremento salarial ----- */
+    var rt = V.control._retro = V.control._retro || { pct: '', anio: new Date().getFullYear(), desde: 5, hasta: new Date().getMonth() + 1, conHE: '1' };
+    var calcRetro = function () {
+      var pct = Calc.num(rt.pct) / 100, afp = Calc.num((D.config() || {}).afpLaboral) || 12.71, porEmp = {}, meses = [];
+      for (var m = +rt.desde; m <= +rt.hasta; m++) {
+        var p = D.planillaDe(emp.id, +rt.anio, m); if (!p) continue; meses.push(m);
+        D.calcularPlanilla(p).filas.forEach(function (x) {
+          var base = x.r.salarioGanado + (rt.conHE === '1' ? x.r.montoHorasExtra + (x.r.montoNocturno || 0) : 0);
+          var o = porEmp[x.fila.empleadoId] = porEmp[x.fila.empleadoId] || { k: x.emp, meses: {}, total: 0 };
+          o.meses[m] = Calc.r2(base * pct); o.total = Calc.r2(o.total + o.meses[m]);
+        });
+      }
+      var fil = Object.keys(porEmp).map(function (id) { var o = porEmp[id]; o.afp = Calc.r2(o.total * afp / 100); o.liquido = Calc.r2(o.total - o.afp); return o; })
+        .sort(function (a, b) { return U.nombreCompleto(a.k).localeCompare(U.nombreCompleto(b.k), 'es'); });
+      return { meses: meses, fil: fil, afp: afp, tot: fil.reduce(function (t, o) { t.total += o.total; t.afp += o.afp; t.liquido += o.liquido; return t; }, { total: 0, afp: 0, liquido: 0 }) };
+    };
+    var pintarR = function () {
+      var c = calcRetro();
+      U.$('#retroRes', cu).innerHTML = !Calc.num(rt.pct) ? '<p class="suave">Escribe el porcentaje de incremento.</p>' : !c.meses.length ? '<div class="alerta aviso"><span>No hay planillas en esos meses.</span></div>' :
+        '<div class="tabla-envoltura"><table class="tabla" data-sin-total><thead><tr><th>Trabajador</th>' + c.meses.map(function (m) { return '<th class="num">' + Calc.MESES[m - 1] + '</th>'; }).join('') + '<th class="num">Total retroactivo</th><th class="num">Gestora ' + String(c.afp).replace('.', ',') + ' %</th><th class="num">Líquido</th></tr></thead><tbody>' +
+        c.fil.map(function (o) { return '<tr><td><b>' + e(U.nombreCompleto(o.k)) + '</b></td>' + c.meses.map(function (m) { return '<td class="num">' + (o.meses[m] !== undefined ? bs(o.meses[m]) : '—') + '</td>'; }).join('') + '<td class="num">' + bs(o.total) + '</td><td class="num">' + bs(o.afp) + '</td><td class="num"><b>' + bs(o.liquido) + '</b></td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>TOTAL (' + c.fil.length + ')</td>' + c.meses.map(function () { return '<td></td>'; }).join('') + '<td class="num">' + bs(c.tot.total) + '</td><td class="num">' + bs(c.tot.afp) + '</td><td class="num">' + bs(c.tot.liquido) + '</td></tr></tfoot></table></div>';
+      return c;
+    };
+    cu.innerHTML = '<div class="tarjeta"><h3>Retroactivo por incremento salarial</h3><p class="suave peq" style="margin-bottom:12px">Cuando el gobierno aprueba un incremento con fecha anterior (ej. desde mayo), calcula la diferencia de cada mes ya pagado: ' +
+      'salario ganado' + ' (y horas extra, si eliges) × % de incremento. Se descuenta solo el aporte laboral a la Gestora. El bono de antigüedad depende del salario mínimo: si también subió, súmalo aparte.</p>' +
+      '<form class="form" id="fRetro">' + num('Incremento (%)', 'pct', rt.pct, null) + campo('Gestión', 'anio', rt.anio, 'number') +
+      campo('Desde', 'desde', rt.desde, 'select', { opciones: Calc.MESES.map(function (m, i) { return [i + 1, m]; }) }) + campo('Hasta', 'hasta', rt.hasta, 'select', { opciones: Calc.MESES.map(function (m, i) { return [i + 1, m]; }) }) +
+      campo('¿Incluir horas extra?', 'conHE', rt.conHE, 'select', { opciones: [['1', 'Sí'], ['0', 'No']] }) + '</form>' +
+      '<div class="acciones" style="margin:12px 0"><button class="btn" id="retroPdf">' + ic('imprimir') + 'Planilla con firmas (PDF)</button><button class="btn" id="retroXls">' + ic('excel') + 'Excel</button>' +
+      '<button class="btn btn-fantasma" id="retroSubir">' + ic('subir') + 'Subir el sueldo básico en Personal</button></div><div id="retroRes"></div></div>';
+    U.$('#fRetro', cu).oninput = U.$('#fRetro', cu).onchange = function () { var f = leerForm(U.$('#fRetro', cu)); rt.pct = f.pct; rt.anio = +f.anio || rt.anio; rt.desde = +f.desde; rt.hasta = +f.hasta; rt.conHE = f.conHE; pintarR(); };
+    pintarR();
+    var titR = function () { var ms = calcRetro().meses, a = ms.length ? ms[0] : rt.desde, b = ms.length ? ms[ms.length - 1] : rt.hasta; return 'Retroactivo ' + Calc.MESES[a - 1] + (a !== b ? ' a ' + Calc.MESES[b - 1] : '') + ' ' + rt.anio; };
+    U.$('#retroPdf', cu).onclick = function () {
+      var c = calcRetro(); if (!c.fil.length) return U.aviso('No hay datos para el retroactivo', 'error');
+      var cab = [{ t: 'Trabajador' }, { t: 'C.I.' }].concat(c.meses.map(function (m) { return { t: Calc.MESES[m - 1].slice(0, 3), n: 1 }; })).concat([{ t: 'Total', n: 1 }, { t: 'Gestora', n: 1 }, { t: 'Líquido', n: 1 }, { t: 'Firma', firma: 1 }]);
+      var fil = c.fil.map(function (o) { return [U.nombreCompleto(o.k), o.k.ci || ''].concat(c.meses.map(function (m) { return o.meses[m] || 0; })).concat([o.total, o.afp, o.liquido, '']); });
+      Doc.imprimir(Doc.tablaSimple(emp, 'Retroactivo', 'Planilla de retroactivo por incremento salarial', U.mayus(emp.razonSocial) + ' | ' + titR() + ' | Incremento ' + String(rt.pct).replace('.', ',') + ' % | (Bs)', cab, fil,
+        ['TOTAL', ''].concat(c.meses.map(function () { return ''; })).concat([Calc.r2(c.tot.total), Calc.r2(c.tot.afp), Calc.r2(c.tot.liquido), '']), { horizontal: true, periodo: titR() }), true, X.nombreDoc('Planilla de ' + titR(), emp, null));
+    };
+    U.$('#retroXls', cu).onclick = function () {
+      var c = calcRetro(); if (!c.fil.length) return U.aviso('No hay datos para el retroactivo', 'error');
+      var cab = ['Trabajador', 'C.I.'].concat(c.meses.map(function (m) { return Calc.MESES[m - 1]; })).concat(['Total retroactivo', 'Gestora', 'Líquido']);
+      X.excel(X.nombreDoc('Planilla de ' + titR(), emp, null) + '.xlsx', [{ nombre: 'Retroactivo', filas: [[emp.razonSocial], ['PLANILLA DE ' + U.mayus(titR()) + ' - INCREMENTO ' + rt.pct + ' %'], [], cab]
+        .concat(c.fil.map(function (o) { return [U.nombreCompleto(o.k), o.k.ci || ''].concat(c.meses.map(function (m) { return o.meses[m] || 0; })).concat([o.total, o.afp, o.liquido]); }))
+        .concat([['TOTAL', ''].concat(c.meses.map(function () { return ''; })).concat([Calc.r2(c.tot.total), Calc.r2(c.tot.afp), Calc.r2(c.tot.liquido)])]), anchos: [32, 12].concat(c.meses.map(function () { return 12; })).concat([14, 12, 12]) }]);
+    };
+    U.$('#retroSubir', cu).onclick = function () {
+      var pct = Calc.num(rt.pct); if (!pct) return U.aviso('Escribe el porcentaje', 'error');
+      U.modal('Subir el sueldo básico', '<p>Se subirá el sueldo básico de las <b>' + activos.length + '</b> personas activas en <b>' + String(pct).replace('.', ',') + ' %</b>.</p>' +
+        '<div class="tabla-envoltura" style="max-height:300px;margin-top:10px"><table class="tabla" data-sin-filtro data-sin-total><thead><tr><th>Trabajador</th><th class="num">Ahora</th><th class="num">Nuevo</th></tr></thead><tbody>' +
+        activos.map(function (k) { return '<tr><td>' + e(U.nombreCompleto(k)) + '</td><td class="num">' + bs(k.sueldoBasico) + '</td><td class="num"><b>' + bs(Calc.r2(Calc.num(k.sueldoBasico) * (1 + pct / 100))) + '</b></td></tr>'; }).join('') +
+        '</tbody></table></div><p class="suave peq" style="margin-top:10px">Las planillas cerradas no cambian. Las planillas en borrador usarán el nuevo sueldo.</p>', [
+        { texto: 'Cancelar', clase: 'btn btn-fantasma', accion: function () { } },
+        { texto: 'Sí, subir los sueldos', clase: 'btn btn-primario', accion: function () {
+          activos.forEach(function (k) { var kk = D.empleado(k.id); kk.sueldoBasico = Calc.r2(Calc.num(kk.sueldoBasico) * (1 + pct / 100)); D.guardarEmpleado(kk); });
+          U.aviso('Sueldos actualizados'); V.control(cont);
+        } }
+      ]);
+    };
+  };
+
   global.Tramites = { mesesBase: mesesBase, calcular: calcular };
 })(window);
